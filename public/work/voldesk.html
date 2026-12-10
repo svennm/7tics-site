@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>voldesk — order-flow desk for crypto · 7tics</title>
 <meta name="description" content="voldesk: a desktop order-flow desk for crypto. Charts, footprint, CVD, order book heatmap and volatility from many exchanges in one window. Beta downloads for Windows and Mac, with install steps.">
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210c">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210d">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="/assets/style.css?v=20261210c">
+<link rel="stylesheet" href="/assets/style.css?v=20261210d">
 </head>
 <body>
 
@@ -42,12 +42,13 @@
         <div class="dl-sum" id="dl-win-sum"></div>
       </div>
       <div class="dl">
-        <a class="dl-btn off" id="dl-mac" aria-disabled="true">Mac build · coming soon</a>
-        <div class="dl-meta"><span id="dl-mac-needs">macOS 14 (Sonoma) or later</span><span id="dl-mac-size"></span> · <a href="#install-mac">how to install</a></div>
+        <a class="dl-btn primary" id="dl-mac" href="https://github.com/svennm/7tics-site/releases/latest/download/voldesk-mac.dmg">Download for Mac</a>
+        <div class="dl-meta"><span id="dl-mac-needs">Apple silicon (M1 or later), macOS 26 (Tahoe) or later</span><span id="dl-mac-size"></span> · <a href="#install-mac">how to install</a></div>
         <div class="dl-sum" id="dl-mac-sum"></div>
       </div>
     </div>
-    <p class="dl-meta" id="dl-mac-note">The Mac build is being packaged now. Its download button turns on here as soon as it is uploaded.</p>
+    <p class="dl-meta" id="dl-mac-note" hidden>The Mac build is not in this release yet.</p>
+    <p class="dl-meta">The Mac build is unofficial for now: built and tried on one Mac. If it does not start on yours, tell me which Mac and which macOS.</p>
   </div>
 </section>
 
@@ -101,7 +102,7 @@
 <section class="pane w6" id="install-mac">
   <h2 class="tabs"><span class="tab">Install on a Mac</span></h2>
   <div class="pane-body prose">
-    <p>I am not a registered Apple developer yet, so macOS does not know voldesk and blocks it the first time. You allow it once, and after that it opens like any other app.</p>
+    <p>For Macs with Apple silicon (M1 or later) on macOS 26 (Tahoe) or later. I am not a registered Apple developer yet, so macOS does not know voldesk and blocks it the first time. You allow it once, and after that it opens like any other app.</p>
     <ol>
       <li>Click <strong>Download for Mac</strong>, open the downloaded file and drag <strong>voldesk</strong> into your <strong>Applications</strong> folder.</li>
       <li>Open voldesk from Applications. macOS says it could not verify voldesk. Click <strong>Done</strong> (not Move to Trash).</li>
@@ -109,7 +110,6 @@
       <li>In the box that appears, click <strong>Open Anyway</strong> once more. From now on voldesk opens with a normal double-click.</li>
     </ol>
     <ul>
-      <li><strong>On macOS 14</strong> there is a shorter way: right-click voldesk in Applications, choose <strong>Open</strong>, then <strong>Open</strong> again.</li>
       <li><strong>If macOS says voldesk “is damaged and can’t be opened”</strong>, it is the same block under another name. Open the Terminal app, paste this line, press Return, and open voldesk again:<br><code>xattr -dr com.apple.quarantine /Applications/voldesk.app</code></li>
     </ul>
   </div>
@@ -121,7 +121,7 @@
     <ul>
       <li><strong>The Welcome</strong> opens by itself: pick a market, pick a workspace, and take the short tour of the panels. Help in the bottom bar opens it again.</li>
       <li><strong>Market data needs no account.</strong> Charts fill at once from each exchange's own history. Trade-by-trade views (footprint, CVD) build from the day you install, while voldesk is open.</li>
-      <li><strong>EdgeFinder</strong> (macro scores per asset) is built in. It fetches its data the first time you start voldesk; that takes about 8 minutes and needs the internet.</li>
+      <li><strong>EdgeFinder</strong> (macro scores per asset) is built in. It fetches its data the first time you start voldesk; that takes about 8 minutes, sometimes up to 20, and needs the internet.</li>
       <li><strong>Prop account (optional):</strong> in Settings › Prop firms, paste the API key from Hypernova or Propr and press Connect. voldesk then shows your account, positions, orders and fills. The key stays on your computer.</li>
     </ul>
   </div>
@@ -136,8 +136,8 @@
 
 <footer class="footer"><span>© 2026 · 7tics · Svenn Mivedor</span><nav class="elsewhere" aria-label="Elsewhere"><a href="https://whop.com/7tics/" target="_blank" rel="noopener">Whop</a><a href="https://x.com/7tics7y" target="_blank" rel="noopener">X</a><a href="https://github.com/svennm" target="_blank" rel="noopener">GitHub</a><a href="mailto:svennmivedor@gmail.com?subject=%5B7tics%5D%20inquiry">Email</a></nav></footer>
 
-<script src="/assets/theme.js?v=20261210c"></script>
-<script src="/assets/nav.js?v=20261210c"></script>
-<script src="/assets/voldesk-download.js?v=20261210c"></script>
+<script src="/assets/theme.js?v=20261210d"></script>
+<script src="/assets/nav.js?v=20261210d"></script>
+<script src="/assets/voldesk-download.js?v=20261210d"></script>
 </body>
 </html>

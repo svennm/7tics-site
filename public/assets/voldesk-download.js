@@ -1,7 +1,7 @@
 // voldesk-download.js — fills /work/voldesk's download box from the newest release of this site's repository.
 // A new build needs no change to the page: publish a release whose files are named voldesk-setup.exe (Windows) and
 // voldesk-mac.dmg or voldesk-mac.zip (Mac). Without this script, or when GitHub does not answer, the Windows button
-// still works (it links to the newest release's file) and the Mac button stays off.
+// and the Mac button still work (they link to the newest release's files).
 (function () {
   const API = 'https://api.github.com/repos/svennm/7tics-site/releases/latest';
   const el = (id) => document.getElementById(id);
@@ -36,6 +36,14 @@
       el('dl-mac-size').textContent = megabytes(mac.size);
       el('dl-mac-sum').textContent = checksum(mac);
       el('dl-mac-note').hidden = true;
+    } else {  // a release without the Mac file: the button must not lead to a missing download
+      const button = el('dl-mac');
+      button.removeAttribute('href');
+      button.textContent = 'Mac build · coming soon';
+      button.classList.remove('primary');
+      button.classList.add('off');
+      button.setAttribute('aria-disabled', 'true');
+      el('dl-mac-note').hidden = false;
     }
   }
 
