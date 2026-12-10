@@ -9,6 +9,10 @@
   const checksum = (asset) =>
     typeof asset.digest === 'string' && asset.digest.startsWith('sha256:') ? 'SHA-256 ' + asset.digest.slice(7) : '';
 
+  // Once both builds exist, the gold button is the visitor's own system; on anything else both are gold.
+  const system = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  const onWindows = /win/i.test(system), onMac = /mac/i.test(system);
+
   function show(release) {
     const assets = Array.isArray(release.assets) ? release.assets : [];
     const win = assets.find((a) => a.name === 'voldesk-setup.exe');
@@ -26,6 +30,8 @@
       button.href = mac.browser_download_url;
       button.textContent = 'Download for Mac';
       button.classList.remove('off');
+      button.classList.toggle('primary', !onWindows);
+      el('dl-win').classList.toggle('primary', !onMac);
       button.removeAttribute('aria-disabled');
       el('dl-mac-size').textContent = megabytes(mac.size);
       el('dl-mac-sum').textContent = checksum(mac);

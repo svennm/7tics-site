@@ -6,38 +6,46 @@
 <title>GitNexus — code intelligence MCP · 7tics</title>
 <meta name="description" content="MCP server that gives Claude a graph view of any codebase. Symbols, call relationships, execution flows, impact analysis.">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
+<style>
+  /* Shared by the case-study pages; belongs in style.css. */
+  .section pre + .prose { margin-top: 18px; }
+</style>
 </head>
 <body>
 
 <header class="header">
-  <a class="brand" href="/" style="text-decoration:none">← 7TICS</a>
-  <nav>
-    <a href="/#work">work</a>
-    <a href="/about">about</a>
-    <a href="/#contact">contact</a>
+  <a class="brand" href="/">7tics</a>
+  <nav aria-label="Site">
+    <a href="/#work">Work</a>
+    <a href="/#writing">Writing</a>
+    <a href="/about">About</a>
+    <a href="/#contact">Contact</a>
   </nav>
-  <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call →</a>
+  <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call</a>
 </header>
 
 <main class="section">
 
-<div data-reveal>
+<div>
   <div style="display:flex;gap:14px;align-items:center;margin-bottom:18px;">
     <span class="badge opensource"><span class="dot"></span>Open source</span>
-    <span style="font-size:11px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;">work / gitnexus</span>
+    <span class="small">work / gitnexus</span>
   </div>
-  <div class="wordmark" style="font-size:42px">GITNEXUS</div>
-  <p class="pitch" style="margin-top:14px">MCP server that gives Claude a graph view of any codebase — symbols, callers, callees, execution flows, impact analysis. Used by Claude Code on this very project.</p>
+  <h1 class="display">GitNexus</h1>
+  <p class="pitch">MCP server that gives Claude a graph view of any codebase — symbols, callers, callees, execution flows, impact analysis. Used by Claude Code on this very project.</p>
 </div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">1 · The problem</div>
+<div>
+<h2 class="tabs"><span class="tab">1 · The problem</span></h2>
+<div class="prose">
 <p>Cold-loading a 100,000-line codebase into an LLM context window is lossy and slow. The model reads the same files repeatedly, can't see who calls what, and loses track of execution flows. Embeddings help search but don't capture call graphs. What's needed is a queryable structural index — a graph — that an LLM can interrogate with cheap targeted queries instead of dumping raw text.</p>
 </div>
+</div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">2 · The architecture</div>
+<div>
+<h2 class="tabs"><span class="tab">2 · The architecture</span></h2>
 <pre>
        ┌──────────────────────────────────┐
        │      Tree-sitter parsers         │
@@ -63,6 +71,7 @@
        └──────────────────────────────────┘
 </pre>
 
+<div class="prose">
 <ul>
   <li><strong>Tree-sitter</strong> parses every supported language into a typed AST; symbol + relationship extractors run per language.</li>
   <li><strong>SQLite graph schema:</strong> <code>symbols</code> (functions / classes / methods), <code>relationships</code> (calls / inherits / imports / references), <code>processes</code> (named execution flows).</li>
@@ -70,11 +79,12 @@
   <li><strong>Real usage today:</strong> indexed NBA Playoff Terminal (1,315 symbols / 4,198 relationships), StoneDesk infra, 7tics_intelligence, this very site.</li>
 </ul>
 </div>
+</div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">3 · The code</div>
+<div>
+<h2 class="tabs"><span class="tab">3 · The code</span></h2>
 
-<p style="margin-bottom:8px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:2px">Impact analysis — blast-radius query</p>
+<p class="small" style="margin-bottom:8px">Impact analysis — blast-radius query</p>
 <pre>// gitnexus_impact({target: "symbolName", direction: "upstream"})
 // returns direct callers + affected processes + risk score
 function impact(target, direction = 'upstream') {
@@ -94,7 +104,7 @@ function impact(target, direction = 'upstream') {
 }
 </pre>
 
-<p style="margin:24px 0 8px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:2px">MCP tool registration</p>
+<p class="small" style="margin:24px 0 8px">MCP tool registration</p>
 <pre>// MCP server boilerplate — Claude / Cursor connect to this
 server.tool('gitnexus_impact', {
   description: 'Run impact analysis on a symbol before editing it',
@@ -108,7 +118,7 @@ server.tool('gitnexus_impact', {
 });
 </pre>
 
-<p style="margin:24px 0 8px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:2px">Process discovery — named execution flows</p>
+<p class="small" style="margin:24px 0 8px">Process discovery — named execution flows</p>
 <pre>// 'processes' are walks across the call graph that share a name
 // e.g. "trade entry flow" = run_entry_signal → check_filters → submit_order → write_journal
 // SQL: graph walk from entry symbol, breadth-first, capped at depth 6
@@ -123,8 +133,8 @@ SELECT DISTINCT symbols.* FROM flow JOIN symbols ON symbols.id = flow.symbol_id;
 </pre>
 </div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">4 · The outcome</div>
+<div>
+<h2 class="tabs"><span class="tab">4 · The outcome</span></h2>
 <div class="stack-strip" style="margin-bottom:18px">
   <span class="chip">Real codebases indexed</span>
   <span class="chip">2,325 symbols (7tics)</span>
@@ -132,24 +142,24 @@ SELECT DISTINCT symbols.* FROM flow JOIN symbols ON symbols.id = flow.symbol_id;
   <span class="chip">46 execution flows</span>
   <span class="chip">Open source MCP</span>
 </div>
+<div class="prose">
 <ul>
   <li>Claude Code on this project enforces "run impact analysis before editing any symbol" — backed by GitNexus.</li>
   <li>Saves token cost vs cold-loading source: queries are cheap targeted reads, not 100k-line dumps.</li>
   <li>Catches downstream breakage in PRs by surfacing impact before edits land.</li>
 </ul>
-
-<p style="margin-top:24px;font-size:12px;color:var(--dim)">→ Source: <a href="https://github.com/svennm/gitnexus" target="_blank" rel="noopener">github.com/svennm/gitnexus</a></p>
+<p class="small" style="margin-top:24px">→ Source: <a href="https://github.com/svennm/gitnexus" target="_blank" rel="noopener">github.com/svennm/gitnexus</a></p>
+</div>
 </div>
 
-<div data-reveal style="margin-top:64px;display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);">
-  <a href="/work/bridge">← mt5 bridge</a>
-  <span>gitnexus</span>
-  <a href="/">all work →</a>
+<div style="margin-top:64px;display:flex;justify-content:space-between;gap:16px">
+  <a href="/work/bridge">Previous: MT5 bridge</a>
+  <a href="/">All work</a>
 </div>
 
 </main>
 
-<footer class="footer">© 2026 · 7tics · Svenn Mivedor</footer>
+<footer class="footer"><span>© 2026 · 7tics · Svenn Mivedor</span><span>Set in JetBrains Mono, in voldesk's Dark theme</span></footer>
 
 <script src="/assets/theme.js"></script>
 <script src="/assets/nav.js"></script>

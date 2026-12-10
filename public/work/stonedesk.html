@@ -6,38 +6,46 @@
 <title>StoneDesk — live prop trading agents · 7tics</title>
 <meta name="description" content="Solo-built prop trading firm with 3 production agents on Claude / Ollama, orchestrating live execution across multiple brokers.">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
+<style>
+  /* Shared by the case-study pages; belongs in style.css. */
+  .section pre + .prose { margin-top: 18px; }
+</style>
 </head>
 <body>
 
 <header class="header">
-  <a class="brand" href="/" style="text-decoration:none">← 7TICS</a>
-  <nav>
-    <a href="/#work">work</a>
-    <a href="/about">about</a>
-    <a href="/#contact">contact</a>
+  <a class="brand" href="/">7tics</a>
+  <nav aria-label="Site">
+    <a href="/#work">Work</a>
+    <a href="/#writing">Writing</a>
+    <a href="/about">About</a>
+    <a href="/#contact">Contact</a>
   </nav>
-  <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call →</a>
+  <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call</a>
 </header>
 
 <main class="section">
 
-<div data-reveal>
+<div>
   <div style="display:flex;gap:14px;align-items:center;margin-bottom:18px;">
     <span class="badge live"><span class="dot"></span>Live</span>
-    <span style="font-size:11px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;">work / stonedesk</span>
+    <span class="small">work / stonedesk</span>
   </div>
-  <div class="wordmark" style="font-size:42px">STONEDESK</div>
-  <p class="pitch" style="margin-top:14px">Solo-built prop trading firm with 3 production agents orchestrating live multi-broker execution. Running on FundedNext, E8, and LiteFinance since 2026-05.</p>
+  <h1 class="display">StoneDesk</h1>
+  <p class="pitch">Solo-built prop trading firm with 3 production agents orchestrating live multi-broker execution. Running on FundedNext, E8, and LiteFinance since 2026-05.</p>
 </div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">1 · The problem</div>
+<div>
+<h2 class="tabs"><span class="tab">1 · The problem</span></h2>
+<div class="prose">
 <p>Prop trading at scale requires more than a strategy. You need an ops layer that survives broker quirks (hedging-account OCO behavior differs from netting), withstands wine-MT5 fragility (terminals die without DISPLAY+XAUTHORITY), coordinates multiple agents without one stepping on another, and enforces kill rules that the model itself can't override. Off-the-shelf agent frameworks don't cover any of this. I built the stack from scratch.</p>
 </div>
+</div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">2 · The architecture</div>
+<div>
+<h2 class="tabs"><span class="tab">2 · The architecture</span></h2>
 <pre>
                      ┌─────────────────┐
                      │   DeskHead      │  (cogito-2.1:671b)
@@ -73,6 +81,7 @@
   └──────────┘        └──────────┘        └──────────┘
 </pre>
 
+<div class="prose">
 <ul>
   <li><strong>3-agent stack:</strong> DeskHead (playbook owner, daily diary), QD (live exec engineer, MT5 plumbing, 95% execution-match KPI), Researcher (defend + extend + ρ/cov + time-aware + 11-item self-validation checklist).</li>
   <li><strong>paperclip-stonedesk fork</strong> with planexec adapter, phantom-XML strip defense, OpenCode local adapter patched to Ollama-only.</li>
@@ -80,11 +89,12 @@
   <li><strong>Multi-broker execution</strong> via file-bridge EA architecture — see <a href="/work/bridge">MT5 bridge case study</a>.</li>
 </ul>
 </div>
+</div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">3 · The code</div>
+<div>
+<h2 class="tabs"><span class="tab">3 · The code</span></h2>
 
-<p style="margin-bottom:8px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:2px">Planner-executor adapter — format-json injection</p>
+<p class="small" style="margin-bottom:8px">Planner-executor adapter — format-json injection</p>
 <pre>// adapter forces structured output, kills XML drift
 const planResponse = await ollama.chat({
   model: 'cogito-2.1:671b-cloud',
@@ -98,7 +108,7 @@ const plan = JSON.parse(planResponse.message.content);
 // 30% XML rate → 0% under format:json + few-shot (G1 verdict 2026-06-09)
 </pre>
 
-<p style="margin:24px 0 8px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:2px">phantom-XML strip — defense layer</p>
+<p class="small" style="margin:24px 0 8px">phantom-XML strip — defense layer</p>
 <pre>// strip-server/src/lib/phantom-strip.ts
 const PHANTOM_TAGS = ['thinking', 'execution', 'reasoning', 'inner_monologue'];
 export function stripPhantom(raw: string): { cleaned: string; stripped: Tag[] } {
@@ -115,7 +125,7 @@ export function stripPhantom(raw: string): { cleaned: string; stripped: Tag[] } 
 }
 </pre>
 
-<p style="margin:24px 0 8px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:2px">HaltActor — state file pattern</p>
+<p class="small" style="margin:24px 0 8px">HaltActor — state file pattern</p>
 <pre># strategies/trb_london_range.py
 HALT_STATE_PATH = f"/var/lib/nautilus-strategy/{book}/halt_state.json"
 def is_halted():
@@ -128,8 +138,8 @@ def is_halted():
 </pre>
 </div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">4 · The outcome</div>
+<div>
+<h2 class="tabs"><span class="tab">4 · The outcome</span></h2>
 <div class="stack-strip" style="margin-bottom:18px">
   <span class="chip">3 brokers live</span>
   <span class="chip">Multi-week runtime</span>
@@ -137,22 +147,23 @@ def is_halted():
   <span class="chip">60-day agent eval window</span>
   <span class="chip">Zero broker-side outages caused by stack</span>
 </div>
+<div class="prose">
 <ul>
   <li>Phantom-XML defense reduced cogito-2.1 zero-tool sessions from 57.5% to 0% on G1 smoke.</li>
   <li>OCO TRADE_ACTION_SLTP fix eliminated naked positions on hedging brokers (STO-49 critical fixed nautilus-mt5-journal@dc46f36).</li>
   <li>Auto-PATCH from EVIDENCE: contract closed the "claim-without-PATCH" loop where agents narrated done without firing API calls.</li>
 </ul>
 </div>
+</div>
 
-<div data-reveal style="margin-top:64px;display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);">
-  <a href="/">← all work</a>
-  <span>stonedesk</span>
-  <a href="/work/bridge">mt5 bridge →</a>
+<div style="margin-top:64px;display:flex;justify-content:space-between;gap:16px">
+  <a href="/">All work</a>
+  <a href="/work/bridge">Next: MT5 bridge</a>
 </div>
 
 </main>
 
-<footer class="footer">© 2026 · 7tics · Svenn Mivedor</footer>
+<footer class="footer"><span>© 2026 · 7tics · Svenn Mivedor</span><span>Set in JetBrains Mono, in voldesk's Dark theme</span></footer>
 
 <script src="/assets/theme.js"></script>
 <script src="/assets/nav.js"></script>

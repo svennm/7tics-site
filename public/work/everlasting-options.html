@@ -6,103 +6,109 @@
 <title>Everlasting Options — perpetual on-chain options on Hyperliquid · 7tics</title>
 <meta name="description" content="From a 2021 options-pricing paper to a live, adversarially-audited on-chain everlasting-options venue on Hyperliquid — 346 tests, 128k-call solvency fuzz, autonomous on-chain pricing, deployed to testnet.">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
 <style>
-  /* ---- scoped interactive testnet replay (elx-) — themed to site vars ---- */
-  .elx{background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--accent);border-radius:var(--radius-lg);overflow:hidden;margin:6px 0 4px;}
-  .elx-bar{display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.3);font-size:11px;color:var(--dim);letter-spacing:1px;}
-  .elx-bar .elx-t{font-family:var(--font-disp);letter-spacing:3px;color:var(--accent);text-transform:uppercase;}
+  /* Shared by the case-study pages; belongs in style.css. */
+  .section pre + .prose { margin-top: 18px; }
+
+  /* ---- interactive testnet replay (elx-), drawn as a docked desk panel ---- */
+  .elx{background:var(--bg);border:1px solid var(--border);margin:6px 0 4px;}
+  .elx-bar{display:flex;align-items:center;gap:8px;min-height:28px;padding-right:12px;border-bottom:1px solid var(--raised);font-size:12px;color:var(--dim);}
+  .elx-bar .elx-t{align-self:stretch;display:inline-flex;align-items:center;padding:4px 12px;background:var(--active);color:var(--text);font-weight:500;}
   .elx-bar .elx-sp{flex:1;}
-  .elx-bar .elx-ct{color:var(--live);}
-  .elx-stage{display:grid;grid-template-columns:1.1fr .9fr;}
-  .elx-left{padding:18px;border-right:1px solid var(--border);}
-  .elx-right{padding:18px;display:flex;flex-direction:column;}
+  .elx-bar .elx-ct{white-space:nowrap;}
+  .elx-stage{display:grid;grid-template-columns:1.1fr .9fr;gap:3px;background:var(--raised);}
+  .elx-left,.elx-right{background:var(--bg);padding:16px;min-width:0;}
+  .elx-right{display:flex;flex-direction:column;}
   .elx-inst{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:16px;}
-  .elx-nm{font-size:13px;color:var(--text);font-weight:500;}
-  .elx-nm span{display:block;font-size:10px;color:var(--dim);letter-spacing:1px;margin-top:3px;}
-  .elx-mk{text-align:right;}
-  .elx-mk .l{font-family:var(--font-disp);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);}
-  .elx-mk .v{font-family:var(--font-disp);font-size:19px;font-weight:700;color:var(--live);}
+  .elx-nm{font-size:14px;font-weight:700;color:var(--text);}
+  .elx-nm span{display:block;font-size:12px;font-weight:400;color:var(--dim);margin-top:2px;}
+  .elx-mk{text-align:right;white-space:nowrap;}
+  .elx-mk .l{font-size:12px;color:var(--dim);}
+  .elx-mk .v{font-size:18px;font-weight:700;line-height:1.3;color:var(--gold);font-variant-numeric:tabular-nums;}
   .elx-meter{margin-bottom:14px;}
-  .elx-mh{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px;}
-  .elx-mh .l{color:var(--dim);letter-spacing:1px;}
-  .elx-mh .n{color:var(--live);font-weight:600;}
-  .elx-mh .n.blue{color:var(--accent);}
-  .elx-track{height:11px;background:var(--bg);border:1px solid var(--border);border-radius:5px;overflow:hidden;}
-  .elx-track i{display:block;height:100%;width:0;border-radius:4px;transition:width .5s cubic-bezier(.22,1,.36,1);}
-  .elx-track i.cov{background:linear-gradient(90deg,#0a7f74,var(--live));}
-  .elx-track i.pos{background:linear-gradient(90deg,#1e6fff,var(--accent));}
-  .elx-book{margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);}
-  .elx-bl{display:flex;justify-content:space-between;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:12px;}
-  .elx-axis{position:relative;height:48px;}
-  .elx-rail{position:absolute;left:0;right:0;top:24px;height:2px;background:var(--border);}
-  .elx-lvl{position:absolute;top:12px;transform:translateX(-50%);text-align:center;}
-  .elx-lvl .blk{width:48px;height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;}
-  .elx-lvl.bid .blk{background:rgba(0,229,255,.12);border:1px solid #0a7f74;color:var(--live);}
-  .elx-lvl.ask .blk{background:rgba(239,68,68,.12);border:1px solid #7a3a37;color:var(--danger);}
-  .elx-lvl .cap{font-size:8px;color:var(--dim);margin-top:5px;letter-spacing:1px;text-transform:uppercase;}
-  .elx-limit{position:absolute;top:0;transform:translateX(-50%);transition:left .55s cubic-bezier(.22,1,.36,1);opacity:0;}
+  .elx-mh{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:6px;}
+  .elx-mh .l{color:var(--dim);}
+  .elx-mh .n{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums;}
+  .elx-track{height:10px;background:var(--inset);border:1px solid var(--raised);overflow:hidden;}
+  .elx-track i{display:block;height:100%;width:0;transition:width .5s cubic-bezier(.22,1,.36,1);}
+  .elx-track i.cov{background:var(--buy);}
+  .elx-track i.pos{background:var(--vol);}
+  .elx-book{margin-top:16px;padding-top:14px;border-top:1px solid var(--raised);}
+  .elx-bl{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--dim);margin-bottom:10px;}
+  .elx-axis{position:relative;height:74px;}
+  .elx-rail{position:absolute;left:0;right:0;top:40px;height:1px;background:var(--border);}
+  .elx-lvl{position:absolute;top:28px;transform:translateX(-50%);text-align:center;}
+  .elx-lvl .blk{width:48px;height:24px;border-radius:2px;display:flex;align-items:center;justify-content:center;background:var(--raised);font-size:12px;font-weight:500;}
+  .elx-lvl.bid .blk{color:var(--buy);}
+  .elx-lvl.ask .blk{color:var(--sell);}
+  .elx-lvl .cap{font-size:12px;line-height:1.5;color:var(--dim);margin-top:2px;}
+  .elx-limit{position:absolute;top:0;display:flex;flex-direction:column-reverse;align-items:center;transform:translateX(-50%);transition:left .55s cubic-bezier(.22,1,.36,1);opacity:0;}
   .elx-limit.on{opacity:1;}
-  .elx-limit .pin{width:2px;height:40px;background:var(--gold);margin:0 auto;box-shadow:0 0 8px rgba(212,168,37,.6);}
-  .elx-limit .fl{font-size:9px;color:var(--gold);white-space:nowrap;position:absolute;top:-2px;left:6px;}
-  .elx-fill{font-size:11px;margin-top:10px;color:var(--dim);min-height:15px;}
-  .elx-fill b{color:var(--live);}
-  .elx-sn{font-size:10px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;}
-  .elx-act{font-size:16px;font-weight:600;color:var(--text);margin:5px 0 2px;}
-  .elx-act .fn{color:var(--live);}
-  .elx-narr{font-size:12.5px;color:var(--dim);min-height:92px;line-height:1.6;}
-  .elx-narr b{color:var(--text);}
-  .elx-tx{font-size:10px;color:var(--dim);margin-top:6px;min-height:14px;}
-  .elx-tx b{color:var(--accent);}
+  .elx-limit .pin{width:2px;height:36px;background:var(--gold);}
+  .elx-limit .fl{font-size:12px;line-height:16px;min-height:16px;color:var(--gold);white-space:nowrap;}
+  .elx-fill{font-size:12px;margin-top:8px;color:var(--dim);min-height:20px;}
+  .elx-fill b{color:var(--text);font-weight:500;}
+  .elx-sn{font-size:12px;color:var(--dim);}
+  .elx-act{font-size:16px;font-weight:700;color:var(--text);margin:4px 0;}
+  .elx-narr{font-size:13px;line-height:1.6;color:var(--dim);min-height:104px;}
+  .elx-narr b{color:var(--text);font-weight:500;}
+  .elx-tx{font-size:12px;color:var(--dim);margin-top:6px;min-height:20px;}
+  .elx-tx b{color:var(--text);font-weight:500;}
   .elx-cons{margin-top:auto;padding-top:16px;}
-  .elx-badge{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:6px;background:rgba(74,222,128,.06);border:1px solid #2f6b46;}
-  .elx-ck{width:20px;height:20px;border-radius:50%;background:var(--success);color:#04110d;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;}
-  .elx-badge .tt{font-size:11px;color:var(--text);line-height:1.35;}
-  .elx-badge .tt b{color:var(--success);}
-  .elx-eq{font-size:9px;color:var(--dim);margin-top:7px;text-align:center;letter-spacing:1px;}
-  .elx-ctrls{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--border);background:rgba(0,0,0,.25);}
-  .elx-ctrls button{background:transparent;color:var(--dim);border:1px solid var(--border);border-radius:var(--radius);padding:6px 12px;font-family:var(--font-mono);font-size:11px;cursor:pointer;transition:all .15s;letter-spacing:1px;}
-  .elx-ctrls button:hover{color:var(--text);border-color:var(--accent);}
-  .elx-ctrls button.play{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;}
-  .elx-ctrls button:disabled{opacity:.3;cursor:default;}
-  .elx-dots{display:flex;gap:5px;margin-left:auto;flex-wrap:wrap;}
-  .elx-dots i{width:8px;height:8px;border-radius:50%;background:var(--border);cursor:pointer;transition:all .2s;}
-  .elx-dots i.on{background:var(--live);transform:scale(1.2);}
-  .elx-dots i.done{background:#0a7f74;}
-  @media(max-width:759px){.elx-stage{grid-template-columns:1fr;}.elx-left{border-right:none;border-bottom:1px solid var(--border);}}
+  .elx-badge{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--inset);border:1px solid var(--raised);}
+  .elx-ck{flex:none;font-size:14px;font-weight:700;color:var(--buy);}
+  .elx-badge .tt{font-size:12px;line-height:1.5;color:var(--text);}
+  .elx-badge .tt b{color:var(--buy);}
+  .elx-eq{font-size:12px;color:var(--dim);margin-top:8px;text-align:center;}
+  .elx-ctrls{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 12px;border-top:3px solid var(--raised);}
+  .elx-ctrls button{background:var(--raised);color:var(--text);border:0;border-radius:2px;padding:4px 12px;font-family:var(--font-mono);font-size:12px;line-height:1.5;cursor:pointer;}
+  .elx-ctrls button:hover{background:var(--active);}
+  .elx-ctrls button.play{background:var(--gold);color:var(--bg);font-weight:700;}
+  .elx-ctrls button.play:hover{background:var(--gold-hi);}
+  .elx-ctrls button:disabled{background:var(--raised);color:var(--faint);cursor:default;}
+  .elx-dots{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;}
+  .elx-dots i{width:8px;height:8px;border-radius:50%;background:var(--border);cursor:pointer;}
+  .elx-dots i.on{background:var(--gold);}
+  .elx-dots i.done{background:var(--buy);}
+  @media(max-width:759px){.elx-stage{grid-template-columns:1fr;}}
   @media(prefers-reduced-motion:reduce){.elx-track i,.elx-limit{transition:none;}}
 </style>
 </head>
 <body>
 
 <header class="header">
-  <a class="brand" href="/" style="text-decoration:none">← 7TICS</a>
-  <nav>
-    <a href="/#work">work</a>
-    <a href="/about">about</a>
-    <a href="/#contact">contact</a>
+  <a class="brand" href="/">7tics</a>
+  <nav aria-label="Site">
+    <a href="/#work">Work</a>
+    <a href="/#writing">Writing</a>
+    <a href="/about">About</a>
+    <a href="/#contact">Contact</a>
   </nav>
-  <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call →</a>
+  <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call</a>
 </header>
 
 <main class="section">
 
-<div data-reveal>
+<div>
   <div style="display:flex;gap:14px;align-items:center;margin-bottom:18px;">
     <span class="badge live"><span class="dot"></span>Live · testnet</span>
-    <span style="font-size:11px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;">work / everlasting-options</span>
+    <span class="small">work / everlasting-options</span>
   </div>
-  <div class="wordmark" style="font-size:clamp(30px,6vw,44px)">EVERLASTING</div>
-  <p class="pitch" style="margin-top:14px">A perpetual, on-chain options venue on Hyperliquid — puts and covered calls priced by an autonomous on-chain mark, backed by real spot cover, no liquidation engine. Paper to live testnet in days; 346 tests + a 128,000-call solvency fuzz behind it.</p>
+  <h1 class="display">Everlasting</h1>
+  <p class="pitch">A perpetual, on-chain options venue on Hyperliquid — puts and covered calls priced by an autonomous on-chain mark, backed by real spot cover, no liquidation engine. Paper to live testnet in days; 346 tests + a 128,000-call solvency fuzz behind it.</p>
 </div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">1 · The problem</div>
+<div>
+<h2 class="tabs"><span class="tab">1 · The problem</span></h2>
+<div class="prose">
 <p>HYPE is one of the most-traded assets on Hyperliquid, and its perp traders carry large, one-directional exposure straight through violent drawdowns — I measured <strong>$331M of large HYPE longs held unhedged through the June 2026 −29.5% crash</strong>, the same coin quantity, eating the full mark loss. HYPE options barely existed, and the ones that now do (Deribit, June 2026) are <strong>dated</strong> — you pick an expiry and roll it forever. A perp position is open-ended; a dated hedge is a mismatch. The instrument that actually fits is an <strong>everlasting option</strong>: no expiry, funding-settled, held like a perp. It didn't exist for HYPE. I built it.</p>
 </div>
+</div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">2 · What I built</div>
+<div>
+<h2 class="tabs"><span class="tab">2 · What I built</span></h2>
 <pre>
   trader ──buy put / covered call──►  ┌──────────────────────────┐
                                       │      EverlastingBook      │
@@ -118,6 +124,7 @@
                  └──────────────────┘        CoreWriter ─────►│  (buy/sell at bbo)  │
                                                               └────────────────────┘
 </pre>
+<div class="prose">
 <ul>
   <li><strong>Peer-to-pool everlasting options:</strong> one LP pool is the counterparty; traders buy puts (crash insurance) and uncapped covered calls. The pool holds real spot HYPE as cover, so a short uncapped call is fully backed — <strong>no liquidation engine anywhere.</strong></li>
   <li><strong>Autonomous on-chain mark:</strong> price is a pure formula (a White–SBF geometric basket of Black–Scholes prices) recomputed by a permissionless <code>accrue()</code> — no keeper posts prices, no owner knobs. Anyone can verify it; nobody can move it.</li>
@@ -125,10 +132,11 @@
   <li><strong>Solvency by construction:</strong> a single conservation invariant holds on every path — <code>poolUsdc == poolFree + putEscrow + totalCollateral</code>.</li>
 </ul>
 </div>
+</div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">3 · See it run — the real testnet lifecycle</div>
-<p style="margin-bottom:6px;color:var(--dim)">Not a mockup. Every value below is what happened on-chain (Hyperliquid testnet 998): market-driven cover crossing a live book, the autonomous mark computing itself, and the solvency invariant re-checked at each step. Step through it, or press play.</p>
+<div>
+<h2 class="tabs"><span class="tab">3 · See it run — the real testnet lifecycle</span></h2>
+<p class="lede" style="margin-bottom:12px">Not a mockup. Every value below is what happened on-chain (Hyperliquid testnet 998): market-driven cover crossing a live book, the autonomous mark computing itself, and the solvency invariant re-checked at each step. Step through it, or press play.</p>
 
 <div class="elx" id="elx">
   <div class="elx-bar">
@@ -142,7 +150,7 @@
         <div class="elx-mk"><div class="l">Autonomous mark</div><div class="v" id="elx-mark">—</div></div>
       </div>
       <div class="elx-meter"><div class="elx-mh"><span class="l">COVER HELD · spot HYPE</span><span class="n" id="elx-covN">0</span></div><div class="elx-track"><i class="cov" id="elx-covBar"></i></div></div>
-      <div class="elx-meter"><div class="elx-mh"><span class="l">OPEN POSITION · call qty</span><span class="n blue" id="elx-posN">0.00</span></div><div class="elx-track"><i class="pos" id="elx-posBar"></i></div></div>
+      <div class="elx-meter"><div class="elx-mh"><span class="l">OPEN POSITION · call qty</span><span class="n" id="elx-posN">0.00</span></div><div class="elx-track"><i class="pos" id="elx-posBar"></i></div></div>
       <div class="elx-book">
         <div class="elx-bl"><span>Testnet HYPE / USDC book</span><span id="elx-bs">idle</span></div>
         <div class="elx-axis">
@@ -173,11 +181,11 @@
     <div class="elx-dots" id="elx-dots"></div>
   </div>
 </div>
-<p style="font-size:11px;color:var(--dim);margin-top:6px">Both cover legs crossed the dislocated testnet book live; the run also surfaced and fixed a real bug — HyperCore silently drops prices over 5 significant figures.</p>
+<p class="small" style="margin-top:8px;max-width:var(--measure)">Both cover legs crossed the dislocated testnet book live; the run also surfaced and fixed a real bug — HyperCore silently drops prices over 5 significant figures.</p>
 </div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">4 · The rigor</div>
+<div>
+<h2 class="tabs"><span class="tab">4 · The rigor</span></h2>
 <div class="stack-strip" style="margin-bottom:18px">
   <span class="chip">346 tests</span>
   <span class="chip">128k-call solvency fuzz · 0 reverts</span>
@@ -185,7 +193,7 @@
   <span class="chip">zero owner/keeper price knobs</span>
   <span class="chip">live on testnet 998</span>
 </div>
-<p style="margin-bottom:8px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:2px">Autonomous mark — a pure formula, no keeper authority</p>
+<p class="small" style="margin-bottom:8px">Autonomous mark — a pure formula, no keeper authority</p>
 <pre>function _computedMark(Side s) internal view returns (uint) {
     uint m = _fairMark(s);                          // Σ 2^-(i+1)·BS(K, 2^i·τ, σ)
     if (m &lt; intrinsic(s))      m = intrinsic(s);    // floor at intrinsic
@@ -194,27 +202,31 @@
 }
 // accrue() is permissionless — anyone folds funding from the stored mark, then refreshes
 </pre>
-<p style="margin:24px 0 8px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:2px">Fully collateralized by construction — the cover gate</p>
+<p class="small" style="margin:24px 0 8px">Fully collateralized by construction — the cover gate</p>
 <pre>// an uncapped covered call can only be opened if the pool already holds the cover
 require(vault.coverHype() &gt;= netWritten, "coverGate");
 // winning close funds the payout by selling cover CEIL-to-tick, so proceeds &gt;= owed,
 // and a fail-closed require(poolFree &gt;= g) means a bad fill can never create bad debt
 </pre>
+<div class="prose">
 <p>The mark carries no trusted scalar — the single biggest adoption blocker for a quant counterparty, designed out. Every fund-moving path was traced by hand and then fuzzed: 128,000 both-sided calls, zero reverts, with the conservation invariant non-vacuous throughout.</p>
 </div>
+</div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">5 · Reading the market — and updating when it changed</div>
+<div>
+<h2 class="tabs"><span class="tab">5 · Reading the market — and updating when it changed</span></h2>
+<div class="prose">
 <p>The contract is ~20% of the work; whether anyone routes size is the other 80%. So I measured it, live, off Hyperliquid's public API rather than guessing:</p>
 <ul>
   <li><strong>Demand:</strong> $389M in large HYPE longs, ~$134M of it on accounts that could fund a realistic hedge premium from idle margin today — borne unhedged through a −29.5% crash.</li>
   <li><strong>Supply:</strong> $104M of delta-neutral basis capital (survivable writers) + $674M of spot HYPE that earns no option yield anywhere else — the captive covered-call base — with HLP ($219M) as house precedent.</li>
 </ul>
-<p style="margin-top:14px">Mid-build, <strong>Deribit listed HYPE options.</strong> Rather than defend a dead "only venue" thesis, I re-scoped in the same session: Deribit <em>validates</em> the demand (the largest options exchange doesn't list an asset it hasn't sized), and its dated, custodial, off-Hyperliquid product leaves the exact slice I serve — <strong>perpetual, on-chain, HL-native</strong> — untouched. The everlasting instrument is the one differentiator no competitor offers, and Hyperliquid, the house that perps built, is where that audience already lives. I also engaged <a href="https://arxiv.org/abs/2605.19146" target="_blank" rel="noopener">Zachary Feinstein</a> (Stevens), author of the amortizing-perpetual-options research, on the pricing and LP-risk design.</p>
+<p>Mid-build, <strong>Deribit listed HYPE options.</strong> Rather than defend a dead "only venue" thesis, I re-scoped in the same session: Deribit <em>validates</em> the demand (the largest options exchange doesn't list an asset it hasn't sized), and its dated, custodial, off-Hyperliquid product leaves the exact slice I serve — <strong>perpetual, on-chain, HL-native</strong> — untouched. The everlasting instrument is the one differentiator no competitor offers, and Hyperliquid, the house that perps built, is where that audience already lives. I also engaged <a href="https://arxiv.org/abs/2605.19146" target="_blank" rel="noopener">Zachary Feinstein</a> (Stevens), author of the amortizing-perpetual-options research, on the pricing and LP-risk design.</p>
+</div>
 </div>
 
-<div data-reveal>
-<div class="section-label" style="margin-top:48px">6 · Status &amp; what's next</div>
+<div>
+<h2 class="tabs"><span class="tab">6 · Status &amp; what's next</span></h2>
 <div class="stack-strip" style="margin-bottom:18px">
   <span class="chip">Solidity / Foundry</span>
   <span class="chip">HyperEVM · HyperCore · CoreWriter</span>
@@ -222,22 +234,23 @@ require(vault.coverHype() &gt;= netWritten, "coverGate");
   <span class="chip">autonomous on-chain mark</span>
   <span class="chip">peer-to-pool covered-call vault</span>
 </div>
+<div class="prose">
 <ul>
   <li>Full autonomous covered-call lifecycle proven end-to-end on testnet — deposit → open → close → withdraw, both cover legs crossing the live book, conservation holding at every step.</li>
   <li>Next: external audit + mainnet + a robust blended oracle, then a multi-LP covered-call yield vault for capacity. Fully collateralized throughout — un-blow-up-able while it earns a track record.</li>
   <li>Honest read: the hard part is liquidity and competing with a Coinbase-backed incumbent, not the contract — and I'd rather show that judgment than hide it.</li>
 </ul>
 </div>
+</div>
 
-<div data-reveal style="margin-top:64px;display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);">
-  <a href="/">← all work</a>
-  <span>everlasting-options</span>
-  <a href="/work/stonedesk">stonedesk →</a>
+<div style="margin-top:64px;display:flex;justify-content:space-between;gap:16px">
+  <a href="/">All work</a>
+  <a href="/work/stonedesk">Next: StoneDesk</a>
 </div>
 
 </main>
 
-<footer class="footer">© 2026 · 7tics · Svenn Mivedor</footer>
+<footer class="footer"><span>© 2026 · 7tics · Svenn Mivedor</span><span>Set in JetBrains Mono, in voldesk's Dark theme</span></footer>
 
 <script src="/assets/theme.js"></script>
 <script src="/assets/nav.js"></script>

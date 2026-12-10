@@ -10,48 +10,53 @@
 <meta property="og:description" content="A specific TRADE_ACTION_PENDING pattern that works on netting accounts silently fails on hedging — opens an opposing position instead of closing. Here is the fix.">
 <meta property="og:type" content="article">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
 <style>
-  .article-meta { display:flex; gap:14px; align-items:center; font-size:11px; color:var(--dim); letter-spacing:2px; text-transform:uppercase; margin-bottom:18px; }
-  .article-meta .sep { opacity:.4; }
-  article h2 { font-family:var(--font-disp); font-size:18px; letter-spacing:3px; text-transform:uppercase; color:var(--text); margin:48px 0 14px 0; padding-bottom:8px; border-bottom:1px solid var(--border); }
-  article h3 { font-size:14px; color:var(--accent); margin:28px 0 10px 0; letter-spacing:1px; text-transform:uppercase; }
-  article p { margin:12px 0; max-width:72ch; }
-  article ul, article ol { max-width:72ch; padding-left:22px; }
+  /* The two essays share this block; belongs in style.css. */
+  .article-meta { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; font-size:12px; color:var(--dim); margin-bottom:18px; }
+  .article-meta .sep { color:var(--faint); }
+  article .display { font-size:clamp(26px,5vw,34px); line-height:1.15; }
+  article h2 { font-size:18px; font-weight:700; line-height:1.3; color:var(--text); margin:48px 0 14px 0; padding-bottom:8px; border-bottom:1px solid var(--border); }
+  article h3 { font-size:16px; font-weight:700; color:var(--text); margin:28px 0 10px 0; }
+  article p { margin:12px 0; max-width:var(--measure); }
+  article ul, article ol { max-width:var(--measure); padding-left:22px; }
   article li { margin:6px 0; }
+  article li::marker { color:var(--faint); }
   article pre { max-width:100%; }
-  .tldr { background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:var(--radius); padding:18px 22px; margin:24px 0; }
-  .tldr .label { font-family:var(--font-disp); font-size:11px; letter-spacing:3px; color:var(--accent); margin-bottom:8px; }
-  .callout-bad { border-left-color:var(--danger); }
-  .callout-good { border-left-color:var(--success); }
+  .tldr { background:var(--inset); border:1px solid var(--raised); border-left:2px solid var(--gold); padding:16px 20px; margin:24px 0; }
+  .tldr .label { font-size:14px; font-weight:700; color:var(--text); margin-bottom:8px; }
+  .callout-bad { border-left-color:var(--sell); }
+  .callout-good { border-left-color:var(--buy); }
   .compare { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:18px 0; }
-  .compare > div { background:var(--panel); border:1px solid var(--border); border-radius:var(--radius-lg); padding:0; overflow:hidden; }
-  .compare h4 { padding:10px 16px; margin:0; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); border-bottom:1px solid var(--border); background:var(--panel-hi); }
+  .compare > div { background:var(--inset); border:1px solid var(--raised); padding:0; overflow:hidden; }
+  .compare h4 { padding:6px 16px; margin:0; font-size:14px; font-weight:700; color:var(--text); border-bottom:1px solid var(--raised); background:var(--head); }
   .compare pre { border:0; background:transparent; margin:0; padding:14px 16px; }
-  .compare .bad h4 { color:var(--danger); }
-  .compare .good h4 { color:var(--success); }
+  .compare .bad h4 { color:var(--sell); }
+  .compare .good h4 { color:var(--buy); }
   @media (max-width:780px) { .compare { grid-template-columns:1fr; } }
   .article-footer { margin-top:64px; padding-top:32px; border-top:1px solid var(--border); display:flex; gap:24px; flex-wrap:wrap; align-items:center; }
   .article-footer .author { flex:1; min-width:280px; }
-  .article-footer .author .name { font-family:var(--font-disp); font-size:14px; letter-spacing:3px; text-transform:uppercase; color:var(--text); }
+  .article-footer .author .name { font-size:14px; font-weight:700; color:var(--text); }
   .article-footer .author .bio { font-size:13px; color:var(--dim); margin-top:6px; max-width:48ch; }
 </style>
 </head>
 <body>
 
 <header class="header">
-  <a class="brand" href="/" style="text-decoration:none">← 7TICS</a>
-  <nav>
-    <a href="/#work">work</a>
-    <a href="/about">about</a>
-    <a href="/#contact">contact</a>
+  <a class="brand" href="/">7tics</a>
+  <nav aria-label="Site">
+    <a href="/#work">Work</a>
+    <a href="/#writing">Writing</a>
+    <a href="/about">About</a>
+    <a href="/#contact">Contact</a>
   </nav>
-  <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call →</a>
+  <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call</a>
 </header>
 
 <main class="section">
 
-<article data-reveal>
+<article>
 
   <div class="article-meta">
     <span>writing</span>
@@ -61,11 +66,11 @@
     <span>MT5 · MQL5 · prop firms</span>
   </div>
 
-  <div class="wordmark" style="font-size:34px; line-height:1.15;">
-    MT5 PROP FIRMS RUN<br>HEDGING MODE. YOUR<br>OCO CLOSE IS OPENING<br>NEW TRADES.
-  </div>
+  <h1 class="display">
+    MT5 prop firms run<br>hedging mode. Your<br>OCO close is opening<br>new trades.
+  </h1>
 
-  <p class="pitch" style="margin-top:20px; max-width:72ch;">
+  <p class="pitch">
     A specific OCO close pattern that works fine on netting MT5 accounts silently fails on hedging accounts &mdash; the broker ignores the <code>position</code> field, treats the request as a brand new pending order, and opens an opposing position instead of closing the original. Your account looks like it&rsquo;s churning. It is &mdash; but not how you think.
   </p>
 
@@ -241,15 +246,17 @@ result = mt5.order_send(req)
 
   <div class="article-footer">
     <div class="author">
-      <div class="name">SVENN MIVEDOR</div>
-      <div class="bio">AI-native quant. Live prop trading systems, multi-broker MT5 plumbing, agent ops on production books. <a href="/#work">See the work →</a></div>
+      <div class="name">Svenn Mivedor</div>
+      <div class="bio">AI-native quant. Live prop trading systems, multi-broker MT5 plumbing, agent ops on production books. <a href="/#work">See the work</a></div>
     </div>
-    <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener" style="font-family:var(--font-disp); padding:12px 24px;">Book a call →</a>
+    <a class="btn big primary" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call</a>
   </div>
 
 </article>
 
 </main>
+
+<footer class="footer"><span>© 2026 · 7tics · Svenn Mivedor</span><span>Set in JetBrains Mono, in voldesk's Dark theme</span></footer>
 
 </body>
 </html>

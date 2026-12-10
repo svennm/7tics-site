@@ -1,14 +1,14 @@
-// theme.js — exposes color tokens to inline scripts that need them
+// theme.js — exposes color tokens to inline scripts that need them (voldesk's Dark theme; see style.css)
 window.THEME = Object.freeze({
-  bg: '#050810',
-  panel: '#0c1220',
-  border: '#1a2340',
-  text: '#d8e2f4',
-  dim: '#5a6b8c',
-  accent: '#3b9eff',
-  accentHi: '#1e6fff',
-  live: '#00e5ff',
-  gold: '#d4a825',
-  success: '#4ade80',
-  danger: '#ef4444',
+  bg: '#0a0a0a',
+  panel: '#181818',
+  border: '#2d2d2d',
+  text: '#e5e5e5',
+  dim: '#aaaaaa',
+  accent: '#dac94f',
+  accentHi: '#c39b41',
+  live: '#7ec66f',
+  gold: '#dac94f',
+  success: '#7ec66f',
+  danger: '#e0706a',
 });

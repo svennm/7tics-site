@@ -4,33 +4,127 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>7tics — AI-native quant. Agent ops on live trading systems.</title>
-<meta name="description" content="Svenn Mivedor. Live prop trading systems + multi-agent orchestration. StoneDesk, multi-broker MT5 bridge, GitNexus code intelligence.">
+<meta name="description" content="Svenn Mivedor. Live prop trading systems + multi-agent orchestration. voldesk order-flow desk, StoneDesk, multi-broker MT5 bridge, GitNexus code intelligence.">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 
 <header class="header">
-  <div class="brand">7TICS</div>
-  <nav>
-    <a href="#work">work</a>
-    <a href="#writing">writing</a>
-    <a href="/about">about</a>
-    <a href="#contact">contact</a>
+  <a class="brand" href="/" aria-current="page">7tics</a>
+  <nav aria-label="Site">
+    <a href="#work">Work</a>
+    <a href="#writing">Writing</a>
+    <a href="/about">About</a>
+    <a href="#contact">Contact</a>
   </nav>
-  <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call →</a>
+  <a class="cta" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call</a>
 </header>
 
-<main>
+<main class="dock">
 
-<section class="section">
+<section class="pane hero-id">
+  <p class="tabs"><span class="tab">AI-native quant</span></p>
+  <div class="pane-body" style="padding-top:32px;padding-bottom:36px">
+    <h1 class="display">Svenn Mivedor</h1>
+    <p class="pitch">I build agent ops on live trading systems. Production prop firm, multi-broker MT5 plumbing, code-intelligence MCP — shipped and running today.</p>
+    <div class="actions">
+      <a class="btn big primary" href="/work/voldesk#download">Download voldesk</a>
+      <a class="btn big" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call</a>
+    </div>
+  </div>
+</section>
+
+<section class="pane hero-chart" aria-label="Live BTC chart from Hyperliquid">
+  <div class="deskview" data-desk-live>
+    <h2 class="tabs"><span class="tab">BTC on Hyperliquid</span><span class="meta"><span class="badge" data-feed>Connecting</span></span></h2>
+    <div class="live-legend" data-legend>Loading the last 90 minutes from Hyperliquid</div>
+    <div class="live-chart"><canvas role="img" aria-label="One-minute candles for BTC on Hyperliquid, live, with the last price marked in gold"></canvas></div>
+    <p class="live-foot">Live from Hyperliquid's public feed, drawn in voldesk's colours. This is a sketch in your browser; <a href="/work/voldesk">the desk itself</a> is a download.</p>
+  </div>
+</section>
+
+<section class="pane hero-tape">
+  <h2 class="tabs"><span class="tab">Trades of $100K or more</span><span class="meta">BTC · hyperliquid</span></h2>
+  <div class="live-tapewrap">
+    <table class="live-tape" aria-label="Latest BTC trades of $100K or more on Hyperliquid">
+      <tbody data-tape><tr class="empty"><td colspan="4">Waiting for the next one</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="pane" id="work">
+  <h2 class="tabs"><span class="tab">Work</span></h2>
+  <div class="rows-head" aria-hidden="true"><span>Status</span><span>Name</span><span>Kind</span><span>What it is</span><span></span></div>
+  <ul class="rows">
+    <li><a class="row" href="/work/voldesk">
+      <span class="c-status"><span class="badge beta"><span class="dot"></span>Beta</span></span>
+      <span class="c-name">voldesk</span>
+      <span class="c-kind">Order flow · desktop app</span>
+      <span class="c-desc">A desktop order-flow desk for crypto: charts, footprint, CVD, order book heatmap and volatility from many exchanges in one window. The beta download is inside.</span>
+      <span class="c-go">Download</span>
+    </a></li>
+    <li><a class="row" href="/work/everlasting-options">
+      <span class="c-status"><span class="badge live"><span class="dot"></span>Live · testnet</span></span>
+      <span class="c-name">Everlasting</span>
+      <span class="c-kind">DeFi options · Hyperliquid</span>
+      <span class="c-desc">Perpetual on-chain options on Hyperliquid — autonomous mark, spot-HYPE cover, no liquidation engine. Paper to live testnet in days; 346 tests + 128k-call solvency fuzz. Interactive on-chain replay inside.</span>
+      <span class="c-go">Deep dive</span>
+    </a></li>
+    <li><a class="row" href="/work/stonedesk">
+      <span class="c-status"><span class="badge live"><span class="dot"></span>Live</span></span>
+      <span class="c-name">StoneDesk</span>
+      <span class="c-kind">Prop trading · multi-agent</span>
+      <span class="c-desc">Solo-built prop trading firm with 3 production agents orchestrating live execution across FundedNext, E8, and LiteFinance.</span>
+      <span class="c-go">Deep dive</span>
+    </a></li>
+    <li><a class="row" href="/work/bridge">
+      <span class="c-status"><span class="badge production"><span class="dot"></span>In production</span></span>
+      <span class="c-name">MT5 bridge</span>
+      <span class="c-kind">Trading infra · brokers</span>
+      <span class="c-desc">Vendor-agnostic order routing between Nautilus strategies and multiple MT5 brokers — file-bridge EA, swap-point pattern, OCO for hedging accounts.</span>
+      <span class="c-go">Deep dive</span>
+    </a></li>
+    <li><a class="row" href="/work/gitnexus">
+      <span class="c-status"><span class="badge opensource"><span class="dot"></span>Open source</span></span>
+      <span class="c-name">GitNexus</span>
+      <span class="c-kind">Code intelligence · MCP</span>
+      <span class="c-desc">MCP server giving Claude a graph view of any codebase — symbols, call relationships, execution flows, impact analysis. Used on this very project.</span>
+      <span class="c-go">Deep dive</span>
+    </a></li>
+  </ul>
+</section>
+
+<section class="pane" id="writing">
+  <h2 class="tabs"><span class="tab">Writing</span></h2>
+  <ul class="rows writing">
+    <li><a class="row" href="/writing/wineserver-kill-cascade">
+      <span class="c-status"><time datetime="2026-06-14">2026-06-14</time></span>
+      <span class="c-name">One kill, four books dark</span>
+      <span class="c-kind">Wine · MT5 · Linux ops</span>
+      <span class="c-desc">A bridge-restart script aimed at one python process killed the entire Wine prefix — and every MT5 terminal under it. The cascade, the regex that caused it, the one-line fix, and why this is a class of bug.</span>
+      <span class="c-go">Read</span>
+    </a></li>
+    <li><a class="row" href="/writing/oco-hedging-bug">
+      <span class="c-status"><time datetime="2026-06-13">2026-06-13</time></span>
+      <span class="c-name">OCO on hedging accounts</span>
+      <span class="c-kind">MT5 · MQL5 · prop firms</span>
+      <span class="c-desc">A specific OCO close pattern that works on netting MT5 silently fails on hedging — the broker ignores the position field, opens an opposing position instead of closing. The bug, the proof, the one-line fix.</span>
+      <span class="c-go">Read</span>
+    </a></li>
+  </ul>
+</section>
+
+<section class="pane" aria-label="Agent run on StoneDesk, replayed">
   <div class="trace-frame" data-trace="stonedesk-run">
     <div class="trace-header">
-      <span class="title">Agent Orchestration — Stonedesk Run [REPLAY]</span>
+      <h2 class="title">Agent run on StoneDesk</h2>
       <div class="controls trace-controls">
-        <button data-action="play" aria-label="play/pause">⏸</button>
-        <button data-action="reset" aria-label="reset">⏮</button>
-        <select data-action="speed" aria-label="speed">
+        <span class="badge">Replay</span>
+        <button data-action="play" aria-label="Play or pause">⏸</button>
+        <button data-action="reset" aria-label="Start again">⏮</button>
+        <select data-action="speed" aria-label="Speed">
           <option value="0.5">0.5x</option>
           <option value="1" selected>1x</option>
           <option value="2">2x</option>
@@ -45,173 +139,69 @@
         <div class="trace-stream"></div>
       </div>
       <div class="trace-pane" data-pane="defense">
-        <h4>Defense Layer</h4>
+        <h4>Defense layer</h4>
         <div class="pane-meta">phantom-XML strip</div>
-        <div class="pane-body"></div>
+        <div class="pane-body flush"></div>
       </div>
       <div class="trace-pane" data-pane="executor">
         <h4>Executor</h4>
         <div class="pane-meta">tools: gh · git · shell · fs</div>
-        <div class="pane-body"></div>
+        <div class="pane-body flush"></div>
       </div>
     </div>
     <div class="trace-judge"></div>
     <div class="trace-timeline"></div>
   </div>
-
-  <div data-reveal style="margin-top:48px;">
-    <div class="wordmark">SVENN MIVEDOR</div>
-    <div class="tagline">AI-native quant</div>
-    <div class="pitch">I build agent ops on live trading systems. Production prop firm, multi-broker MT5 plumbing, code-intelligence MCP — shipped and running today.</div>
-  </div>
 </section>
 
-<section class="section" id="work">
-  <div class="section-label">Selected work</div>
-  <div class="cards">
-    <a class="card-link" href="/work/voldesk">
-      <div class="panel card" data-reveal>
-        <div class="panel-head">
-          <span class="badge production"><span class="dot"></span>Beta · download</span>
-        </div>
-        <div class="panel-body">
-          <div class="card-meta">order flow · desktop app</div>
-          <div class="card-title">VOLDESK</div>
-          <div class="card-desc">A desktop order-flow desk for crypto: charts, footprint, CVD, order book heatmap and volatility from many exchanges in one window. Windows installer inside.</div>
-          <div class="card-cta">→ download</div>
-        </div>
-      </div>
-    </a>
-    <a class="card-link" href="/work/everlasting-options">
-      <div class="panel card" data-reveal>
-        <div class="panel-head">
-          <span class="badge live"><span class="dot"></span>Live · testnet</span>
-        </div>
-        <div class="panel-body">
-          <div class="card-meta">defi options · hyperliquid</div>
-          <div class="card-title">EVERLASTING</div>
-          <div class="card-desc">Perpetual on-chain options on Hyperliquid — autonomous mark, spot-HYPE cover, no liquidation engine. Paper to live testnet in days; 346 tests + 128k-call solvency fuzz. Interactive on-chain replay inside.</div>
-          <div class="card-cta">→ deep dive</div>
-        </div>
-      </div>
-    </a>
-    <a class="card-link" href="/work/stonedesk">
-      <div class="panel card" data-reveal>
-        <div class="panel-head">
-          <span class="badge live"><span class="dot"></span>Live</span>
-        </div>
-        <div class="panel-body">
-          <div class="card-meta">prop trading · multi-agent</div>
-          <div class="card-title">STONEDESK</div>
-          <div class="card-desc">Solo-built prop trading firm with 3 production agents orchestrating live execution across FundedNext, E8, and LiteFinance.</div>
-          <div class="card-cta">→ deep dive</div>
-        </div>
-      </div>
-    </a>
-    <a class="card-link" href="/work/bridge">
-      <div class="panel card" data-reveal>
-        <div class="panel-head">
-          <span class="badge production"><span class="dot"></span>In production</span>
-        </div>
-        <div class="panel-body">
-          <div class="card-meta">trading infra · brokers</div>
-          <div class="card-title">MT5 BRIDGE</div>
-          <div class="card-desc">Vendor-agnostic order routing between Nautilus strategies and multiple MT5 brokers — file-bridge EA, swap-point pattern, OCO for hedging accounts.</div>
-          <div class="card-cta">→ deep dive</div>
-        </div>
-      </div>
-    </a>
-    <a class="card-link" href="/work/gitnexus">
-      <div class="panel card" data-reveal>
-        <div class="panel-head">
-          <span class="badge opensource"><span class="dot"></span>Open source</span>
-        </div>
-        <div class="panel-body">
-          <div class="card-meta">code intelligence · MCP</div>
-          <div class="card-title">GITNEXUS</div>
-          <div class="card-desc">MCP server giving Claude a graph view of any codebase — symbols, call relationships, execution flows, impact analysis. Used on this very project.</div>
-          <div class="card-cta">→ deep dive</div>
-        </div>
-      </div>
-    </a>
-  </div>
-</section>
-
-<section class="section" id="writing">
-  <div class="section-label">Writing</div>
-  <div class="cards">
-    <a class="card-link" href="/writing/wineserver-kill-cascade">
-      <div class="panel card" data-reveal>
-        <div class="panel-head">
-          <span class="badge essay"><span class="dot"></span>Essay · 2026-06-14</span>
-        </div>
-        <div class="panel-body">
-          <div class="card-meta">Wine · MT5 · Linux ops</div>
-          <div class="card-title">ONE KILL, FOUR BOOKS DARK</div>
-          <div class="card-desc">A bridge-restart script aimed at one python process killed the entire Wine prefix — and every MT5 terminal under it. The cascade, the regex that caused it, the one-line fix, and why this is a class of bug.</div>
-          <div class="card-cta">→ read</div>
-        </div>
-      </div>
-    </a>
-    <a class="card-link" href="/writing/oco-hedging-bug">
-      <div class="panel card" data-reveal>
-        <div class="panel-head">
-          <span class="badge essay"><span class="dot"></span>Essay · 2026-06-13</span>
-        </div>
-        <div class="panel-body">
-          <div class="card-meta">MT5 · MQL5 · prop firms</div>
-          <div class="card-title">OCO ON HEDGING ACCOUNTS</div>
-          <div class="card-desc">A specific OCO close pattern that works on netting MT5 silently fails on hedging — the broker ignores the position field, opens an opposing position instead of closing. The bug, the proof, the one-line fix.</div>
-          <div class="card-cta">→ read</div>
-        </div>
-      </div>
-    </a>
-  </div>
-</section>
-
-<section class="section">
-  <div class="section-label">Stack</div>
-  <div class="stack-strip" data-reveal>
-    <span class="chip">Python</span>
-    <span class="chip">Nautilus</span>
-    <span class="chip">MT5 / MQL5</span>
-    <span class="chip">Claude</span>
-    <span class="chip">Ollama</span>
-    <span class="chip">MCP</span>
-    <span class="chip">Node.js</span>
-    <span class="chip">SQLite</span>
-    <span class="chip">Tree-sitter</span>
-    <span class="chip">Wine / systemd</span>
-    <span class="chip">Cloudflare</span>
-    <span class="chip">Railway</span>
-  </div>
-</section>
-
-<section class="section" id="contact">
-  <div class="section-label">Contact</div>
-  <div class="contact" data-reveal>
-    <div class="lhs">
-      <h3>Let's talk.</h3>
-      <p>Short-term contracts on agent ops, MT5 / Nautilus integration, prop-firm infra, and custom Claude / Ollama tooling. Global engagements — Togolese passport, offshore-friendly.</p>
-      <div class="links">
-        <a href="mailto:svennmivedor@gmail.com?subject=%5B7tics%5D%20inquiry">svennmivedor@gmail.com</a>
-        <a href="https://x.com/7tics7y" target="_blank" rel="noopener">x.com/7tics7y</a>
-        <a href="https://github.com/svennm" target="_blank" rel="noopener">github.com/svennm</a>
-        <a href="https://whop.com/7tics/" target="_blank" rel="noopener">whop.com/7tics — inside the desk →</a>
-      </div>
+<section class="pane w5">
+  <h2 class="tabs"><span class="tab">Stack</span></h2>
+  <div class="pane-body">
+    <div class="stack-strip">
+      <span class="chip">Python</span>
+      <span class="chip">Nautilus</span>
+      <span class="chip">MT5 / MQL5</span>
+      <span class="chip">Claude</span>
+      <span class="chip">Ollama</span>
+      <span class="chip">MCP</span>
+      <span class="chip">Node.js</span>
+      <span class="chip">SQLite</span>
+      <span class="chip">Tree-sitter</span>
+      <span class="chip">Wine / systemd</span>
+      <span class="chip">Cloudflare</span>
+      <span class="chip">Railway</span>
     </div>
-    <div class="rhs">
-      <a class="cta-big" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a 20-min call</a>
+  </div>
+</section>
+
+<section class="pane w7" id="contact">
+  <h2 class="tabs"><span class="tab">Contact</span></h2>
+  <div class="pane-body">
+    <div class="contact">
+      <div class="lhs">
+        <h3>Let's talk.</h3>
+        <p>Short-term contracts on agent ops, MT5 / Nautilus integration, prop-firm infra, and custom Claude / Ollama tooling. Global engagements — Togolese passport, offshore-friendly.</p>
+        <div class="links">
+          <a href="mailto:svennmivedor@gmail.com?subject=%5B7tics%5D%20inquiry">svennmivedor@gmail.com</a>
+          <a href="https://x.com/7tics7y" target="_blank" rel="noopener">x.com/7tics7y</a>
+          <a href="https://github.com/svennm" target="_blank" rel="noopener">github.com/svennm</a>
+          <a href="https://whop.com/7tics/" target="_blank" rel="noopener">whop.com/7tics — inside the desk</a>
+        </div>
+      </div>
+      <div class="rhs">
+        <a class="cta-big" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a 20-min call</a>
+      </div>
     </div>
   </div>
 </section>
 
 </main>
 
-<footer class="footer">© 2026 · 7tics · Svenn Mivedor</footer>
+<footer class="footer"><span>© 2026 · 7tics · Svenn Mivedor</span><span>Set in JetBrains Mono, in voldesk's Dark theme</span></footer>
 
 <script src="/assets/theme.js"></script>
 <script src="/assets/nav.js"></script>
+<script src="/assets/desk-live.js"></script>
 <script type="module" src="/assets/agent-trace.js"></script>
 </body>
 </html>

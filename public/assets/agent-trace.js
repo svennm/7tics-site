@@ -106,8 +106,8 @@ class TracePlayer {
       this.refs.defense.innerHTML = state.defense.map(d => `
         <div class="trace-strip-row ${d.type === 'strip' ? 'stripped' : 'kept'}">
           <span class="tag">&lt;${escapeHtml(d.tag)}&gt;</span>
-          <span>${d.type === 'strip' ? '⚠ STRIPPED' : '✓ KEPT'}</span>
-          <span style="margin-left:auto;opacity:.6">${escapeHtml(d.reason || '')}</span>
+          <span>${d.type === 'strip' ? 'Stripped' : 'Kept'}</span>
+          <span style="margin-left:auto;color:var(--dim)">${escapeHtml(d.reason || '')}</span>
         </div>
       `).join('');
     }
