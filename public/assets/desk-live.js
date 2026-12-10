@@ -14,7 +14,7 @@
   const COIN = 'BTC';
   const BAR_MS = 60 * 1000;
   const BARS = 90;
-  const TAPE_MIN_USD = 100000;
+  const TAPE_MIN_USD = 50000;
   const TAPE_ROWS = 6;
   const REST = 'https://api.hyperliquid.xyz/info';
   const WS = 'wss://api.hyperliquid.xyz/ws';
