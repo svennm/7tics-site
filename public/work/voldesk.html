@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>voldesk — order-flow desk for crypto · 7tics</title>
+<meta name="description" content="voldesk: a desktop order-flow desk for crypto. Charts, footprint, CVD, order book heatmap and volatility from many exchanges in one window. Beta downloads for Windows and Mac, with install steps.">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<style>
+  main ul, main ol { padding-left: 22px; max-width: 860px; }
+  main li { margin: 8px 0; }
+  main p { max-width: 860px; margin: 10px 0; }
+  .dl-row { display: flex; flex-wrap: wrap; gap: 28px; margin: 18px 0 8px; }
+  .dl { min-width: 260px; }
+  .dl-btn {
+    display: inline-block; padding: 14px 26px; background: var(--accent); color: #fff;
+    border-radius: var(--radius); font-weight: 700; letter-spacing: 1px;
+  }
+  .dl-btn:hover { background: var(--accent-hi); box-shadow: var(--shadow-glow); color: #fff; }
+  .dl-btn.off { background: var(--panel-hi); color: var(--dim); border: 1px solid var(--border); cursor: default; box-shadow: none; }
+  .dl-meta { margin-top: 10px; font-size: 12px; color: var(--dim); }
+  .dl-sum { word-break: break-all; font-size: 11px; color: var(--dim); }
+  .note { border-left: 2px solid var(--gold); padding: 4px 0 4px 14px; color: var(--text); }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <a class="brand" href="/" style="text-decoration:none">← 7TICS</a>
+  <nav>
+    <a href="/#work">work</a>
+    <a href="/about">about</a>
+    <a href="/#contact">contact</a>
+  </nav>
+  <a class="cta" href="#download">Download →</a>
+</header>
+
+<main class="section">
+
+<div data-reveal>
+  <div style="display:flex;gap:14px;align-items:center;margin-bottom:18px;">
+    <span class="badge production"><span class="dot"></span>Beta</span>
+    <span style="font-size:11px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;">work / voldesk</span>
+  </div>
+  <div class="wordmark" style="font-size:42px">VOLDESK</div>
+  <p class="pitch" style="margin-top:14px">A desktop order-flow desk for crypto. Charts, footprint, CVD, the order book and volatility from many exchanges, in one window, running on your own computer.</p>
+</div>
+
+<div data-reveal>
+  <img src="/assets/voldesk/desk.png" width="1800" height="1132" alt="voldesk on its Flow Desk layout: footprint chart, live heatmap, CVD, flow pulse, order book ladder, trade tape and liquidations for BTC across six exchanges" style="display:block;width:100%;height:auto;margin-top:32px;border:1px solid var(--border);border-radius:var(--radius-lg);">
+</div>
+
+<div data-reveal id="download">
+<div class="section-label" style="margin-top:48px">Download · <span id="dl-version">latest beta</span></div>
+<div class="dl-row">
+  <div class="dl">
+    <a class="dl-btn" id="dl-win" href="https://github.com/svennm/7tics-site/releases/latest/download/voldesk-setup.exe">Download for Windows</a>
+    <div class="dl-meta">Windows 10 or 11, 64-bit<span id="dl-win-size"></span> · <a href="#install-windows">how to install</a></div>
+    <div class="dl-sum" id="dl-win-sum"></div>
+  </div>
+  <div class="dl">
+    <a class="dl-btn off" id="dl-mac" aria-disabled="true">Mac build · coming soon</a>
+    <div class="dl-meta">macOS 14 (Sonoma) or later<span id="dl-mac-size"></span> · <a href="#install-mac">how to install</a></div>
+    <div class="dl-sum" id="dl-mac-sum"></div>
+  </div>
+</div>
+<p class="dl-meta" id="dl-mac-note">The Mac build is being packaged now. Its download button turns on here as soon as it is uploaded.</p>
+</div>
+
+<div data-reveal id="beta">
+<div class="section-label" style="margin-top:48px">1 · This is a beta</div>
+<p class="note">voldesk is in beta. I build it myself and I am pushing new builds often, so expect rough edges and expect it to get better week by week.</p>
+<ul>
+  <li><strong>New builds land on this page.</strong> There is no auto-update yet. To update, download the newest build and install it over the old one. Your settings, layouts and recordings stay.</li>
+  <li><strong>It places no orders yet.</strong> With a prop firm key it only reads your account. Order entry is what I am building next.</li>
+  <li><strong>It is not code-signed yet.</strong> Signing needs paid developer certificates from Microsoft and Apple, which I do not have yet. So Windows and macOS each ask you to confirm once that you want to open it. The steps are below.</li>
+  <li><strong>Tell me what breaks</strong> and what you want next: <a href="mailto:svennmivedor@gmail.com?subject=%5Bvoldesk%5D%20feedback">svennmivedor@gmail.com</a> or <a href="https://x.com/7tics7y" target="_blank" rel="noopener">x.com/7tics7y</a>.</li>
+</ul>
+</div>
+
+<div data-reveal id="install-windows">
+<div class="section-label" style="margin-top:48px">2 · Install on Windows</div>
+<ol>
+  <li>Click <strong>Download for Windows</strong> and open <code>voldesk-setup.exe</code> when it has downloaded.</li>
+  <li>Windows shows a blue box that says <strong>Windows protected your PC</strong>. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+  <li>Click through the installer. It needs no administrator password and installs for your Windows user only.</li>
+  <li>Start voldesk from the Start menu.</li>
+</ol>
+<p>To remove it: Windows Settings › Apps › Installed apps › voldesk › Uninstall. Your own settings and recordings stay on the PC.</p>
+</div>
+
+<div data-reveal id="install-mac">
+<div class="section-label" style="margin-top:48px">3 · Install on a Mac</div>
+<p>I am not a registered Apple developer yet, so macOS does not know voldesk and blocks it the first time. You allow it once, and after that it opens like any other app.</p>
+<ol>
+  <li>Click <strong>Download for Mac</strong>, open the downloaded file and drag <strong>voldesk</strong> into your <strong>Applications</strong> folder.</li>
+  <li>Open voldesk from Applications. macOS says it could not verify voldesk. Click <strong>Done</strong> (not Move to Trash).</li>
+  <li>Open <strong>System Settings › Privacy &amp; Security</strong> and scroll down to <strong>Security</strong>. Next to “voldesk was blocked to protect your Mac”, click <strong>Open Anyway</strong> and confirm with your password or Touch ID.</li>
+  <li>In the box that appears, click <strong>Open Anyway</strong> once more. From now on voldesk opens with a normal double-click.</li>
+</ol>
+<ul>
+  <li><strong>On macOS 14</strong> there is a shorter way: right-click voldesk in Applications, choose <strong>Open</strong>, then <strong>Open</strong> again.</li>
+  <li><strong>If macOS says voldesk “is damaged and can’t be opened”</strong>, it is the same block under another name. Open the Terminal app, paste this line, press Return, and open voldesk again:<br><code>xattr -dr com.apple.quarantine /Applications/voldesk.app</code></li>
+</ul>
+</div>
+
+<div data-reveal>
+<div class="section-label" style="margin-top:48px">4 · First start</div>
+<ul>
+  <li><strong>The Welcome</strong> opens by itself: pick a market, pick a workspace, and take the short tour of the panels. Help in the bottom bar opens it again.</li>
+  <li><strong>Market data needs no account.</strong> Charts fill at once from each exchange's own history. Trade-by-trade views (footprint, CVD) build from the day you install, while voldesk is open.</li>
+  <li><strong>EdgeFinder</strong> (macro scores per asset) is built in. It fetches its data the first time you start voldesk; that takes about 8 minutes and needs the internet.</li>
+  <li><strong>Prop account (optional):</strong> in Settings › Prop firms, paste the API key from Hypernova or Propr and press Connect. voldesk then shows your account, positions, orders and fills. The key stays on your computer.</li>
+</ul>
+</div>
+
+<div data-reveal>
+<div class="section-label" style="margin-top:48px">5 · What is in it</div>
+<ul>
+  <li><strong>Charts</strong> with each exchange's own candle history, drawings and price alerts.</li>
+  <li><strong>Footprint and CVD:</strong> every bar split by price, with who was the aggressor, and cumulative delta per exchange and in total.</li>
+  <li><strong>DOM, merged order book and heatmap:</strong> resting liquidity now and over time.</li>
+  <li><strong>Vol Table and Regime:</strong> today's range against its forecast, and each market's state in one plain line.</li>
+  <li><strong>Alerts</strong> on price, volume and flow.</li>
+  <li><strong>Layouts:</strong> ready-made workspaces, and your own.</li>
+  <li><strong>Exchanges:</strong> Hyperliquid, OKX, Bitget, Coinbase, Kraken and others.</li>
+</ul>
+<p class="dl-meta">voldesk shows market data. Nothing in it is investment advice.</p>
+</div>
+
+<div data-reveal style="margin-top:64px;display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);">
+  <a href="/">← all work</a>
+  <span>voldesk</span>
+  <a href="/work/everlasting-options">everlasting →</a>
+</div>
+
+</main>
+
+<footer class="footer">© 2026 · 7tics · Svenn Mivedor</footer>
+
+<script src="/assets/theme.js"></script>
+<script src="/assets/nav.js"></script>
+<script src="/assets/voldesk-download.js"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+// voldesk-download.js — fills /work/voldesk's download box from the newest release of this site's repository.
+// A new build needs no change to the page: publish a release whose files are named voldesk-setup.exe (Windows) and
+// voldesk-mac.dmg or voldesk-mac.zip (Mac). Without this script, or when GitHub does not answer, the Windows button
+// still works (it links to the newest release's file) and the Mac button stays off.
+(function () {
+  const API = 'https://api.github.com/repos/svennm/7tics-site/releases/latest';
+  const el = (id) => document.getElementById(id);
+  const megabytes = (bytes) => ' · ' + (bytes / (1024 * 1024)).toFixed(0) + ' MB';
+  const checksum = (asset) =>
+    typeof asset.digest === 'string' && asset.digest.startsWith('sha256:') ? 'SHA-256 ' + asset.digest.slice(7) : '';
+
+  function show(release) {
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const win = assets.find((a) => a.name === 'voldesk-setup.exe');
+    const mac = assets.find((a) => /^voldesk-mac\.(dmg|zip)$/.test(a.name));
+    const version = String(release.tag_name || '').replace(/^voldesk-/, '');
+    const day = String(release.published_at || '').slice(0, 10);
+    if (version) el('dl-version').textContent = 'beta ' + version + (day ? ' · ' + day : '');
+    if (win) {
+      el('dl-win').href = win.browser_download_url;
+      el('dl-win-size').textContent = megabytes(win.size);
+      el('dl-win-sum').textContent = checksum(win);
+    }
+    if (mac) {
+      const button = el('dl-mac');
+      button.href = mac.browser_download_url;
+      button.textContent = 'Download for Mac';
+      button.classList.remove('off');
+      button.removeAttribute('aria-disabled');
+      el('dl-mac-size').textContent = megabytes(mac.size);
+      el('dl-mac-sum').textContent = checksum(mac);
+      el('dl-mac-note').hidden = true;
+    }
+  }
+
+  fetch(API, { headers: { Accept: 'application/vnd.github+json' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((release) => { if (release) show(release); })
+    .catch(() => {});
+})();
