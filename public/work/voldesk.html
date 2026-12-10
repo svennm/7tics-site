@@ -43,12 +43,12 @@
       </div>
       <div class="dl">
         <a class="dl-btn primary" id="dl-mac" href="https://github.com/svennm/7tics-site/releases/latest/download/voldesk-mac.dmg">Download for Mac</a>
-        <div class="dl-meta"><span id="dl-mac-needs">Apple silicon (M1 or later), macOS 26 (Tahoe) or later</span><span id="dl-mac-size"></span> · <a href="#install-mac">how to install</a></div>
+        <div class="dl-meta"><span id="dl-mac-needs">Apple silicon (M1 or later), macOS 14 (Sonoma) or later</span><span id="dl-mac-size"></span> · <a href="#install-mac">how to install</a></div>
         <div class="dl-sum" id="dl-mac-sum"></div>
       </div>
     </div>
     <p class="dl-meta" id="dl-mac-note" hidden>The Mac build is not in this release yet.</p>
-    <p class="dl-meta">The Mac build is unofficial for now: built and tried on one Mac. If it does not start on yours, tell me which Mac and which macOS.</p>
+    <p class="dl-meta">The Mac build is unofficial for now: it is built for macOS 14 and later, but tried only on one Mac with macOS 26. If it does not start on yours, tell me which Mac and which macOS.</p>
   </div>
 </section>
 
@@ -102,7 +102,7 @@
 <section class="pane w6" id="install-mac">
   <h2 class="tabs"><span class="tab">Install on a Mac</span></h2>
   <div class="pane-body prose">
-    <p>For Macs with Apple silicon (M1 or later) on macOS 26 (Tahoe) or later. I am not a registered Apple developer yet, so macOS does not know voldesk and blocks it the first time. You allow it once, and after that it opens like any other app.</p>
+    <p>For Macs with Apple silicon (M1 or later) on macOS 14 (Sonoma) or later. I am not a registered Apple developer yet, so macOS does not know voldesk and blocks it the first time. You allow it once, and after that it opens like any other app.</p>
     <ol>
       <li>Click <strong>Download for Mac</strong>, open the downloaded file and drag <strong>voldesk</strong> into your <strong>Applications</strong> folder.</li>
       <li>Open voldesk from Applications. macOS says it could not verify voldesk. Click <strong>Done</strong> (not Move to Trash).</li>
@@ -110,6 +110,7 @@
       <li>In the box that appears, click <strong>Open Anyway</strong> once more. From now on voldesk opens with a normal double-click.</li>
     </ol>
     <ul>
+      <li><strong>On macOS 14</strong> there is a shorter way: right-click voldesk in Applications, choose <strong>Open</strong>, then <strong>Open</strong> again.</li>
       <li><strong>If macOS says voldesk “is damaged and can’t be opened”</strong>, it is the same block under another name. Open the Terminal app, paste this line, press Return, and open voldesk again:<br><code>xattr -dr com.apple.quarantine /Applications/voldesk.app</code></li>
     </ul>
   </div>
