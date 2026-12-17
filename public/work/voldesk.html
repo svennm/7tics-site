@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>voldesk — order-flow desk for crypto · 7tics</title>
-<meta name="description" content="voldesk: a desktop order-flow desk for crypto. Charts, footprint, CVD, order book heatmap and volatility from many exchanges in one window. Beta downloads for Windows and Mac, with install steps.">
+<meta name="description" content="voldesk: a desktop order-flow desk for crypto. Charts, footprint, CVD, order book heatmap and volatility from many exchanges in one window. Beta downloads for Windows, Mac and Linux, with install steps.">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210d">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/assets/style.css?v=20261210d">
@@ -46,9 +46,16 @@
         <div class="dl-meta"><span id="dl-mac-needs">Apple silicon (M1 or later), macOS 14 (Sonoma) or later</span><span id="dl-mac-size"></span> · <a href="#install-mac">how to install</a></div>
         <div class="dl-sum" id="dl-mac-sum"></div>
       </div>
+      <div class="dl">
+        <a class="dl-btn primary" id="dl-linux" href="https://github.com/svennm/7tics-site/releases/latest/download/voldesk-linux-amd64.deb">Download for Linux</a>
+        <div class="dl-meta">Ubuntu 24.04, elementary OS 8, Mint 22, Debian 13 or newer, 64-bit<span id="dl-linux-size"></span> · <a href="#install-linux">how to install</a></div>
+        <div class="dl-sum" id="dl-linux-sum"></div>
+        <div class="dl-meta" id="dl-linux-other">Other distributions: <a id="dl-linux-tar" href="https://github.com/svennm/7tics-site/releases/latest/download/voldesk-linux-x86_64.tar.gz">the .tar.gz</a></div>
+      </div>
     </div>
     <p class="dl-meta" id="dl-mac-note" hidden>The Mac build is not in this release yet.</p>
-    <p class="dl-meta">The Mac build is unofficial for now: it is built for macOS 14 and later, but tried only on one Mac with macOS 26. If it does not start on yours, tell me which Mac and which macOS.</p>
+    <p class="dl-meta" id="dl-linux-note" hidden>The Linux build is not in this release yet.</p>
+    <p class="dl-meta">The Mac and Linux builds are unofficial for now. The Mac build is made for macOS 14 and later but tried only on one Mac with macOS 26; the Linux build is tried only in a virtual machine with Ubuntu 24.04, not yet on a real Linux computer. If it does not start on yours, tell me which computer and which system.</p>
   </div>
 </section>
 
@@ -116,9 +123,26 @@
   </div>
 </section>
 
-<section class="pane">
+<section class="pane w6" id="install-linux">
+  <h2 class="tabs"><span class="tab">Install on Linux</span></h2>
+  <div class="pane-body prose">
+    <p>For 64-bit Intel or AMD computers with Ubuntu 24.04, elementary OS 8, Linux Mint 22, Debian 13 or newer. Systems built on Ubuntu 22.04 are too old for it.</p>
+    <ol>
+      <li>Click <strong>Download for Linux</strong>. The file lands in your <strong>Downloads</strong> folder.</li>
+      <li>Open a terminal, paste this line, press Enter and type your password:<br><code>sudo apt install ~/Downloads/voldesk-linux-amd64.deb</code></li>
+      <li>Start voldesk from the applications menu, or type <code>voldesk</code> in a terminal.</li>
+    </ol>
+    <ul>
+      <li><strong>If apt says the download was “performed unsandboxed as root”</strong>, that is only a note about reading the file from your home folder. voldesk is installed.</li>
+      <li><strong>Other distributions:</strong> download the .tar.gz and unpack it. Run <code>./voldesk</code> in the folder, or <code>./install.sh</code> to add voldesk to your applications menu (no sudo). It needs glibc 2.38 or newer and is tried only on Ubuntu so far.</li>
+    </ul>
+    <p>To remove it: <code>sudo apt remove voldesk</code>. Your own settings and recordings stay in <code>~/.local/share/voldesk</code>.</p>
+  </div>
+</section>
+
+<section class="pane w6">
   <h2 class="tabs"><span class="tab">First start</span></h2>
-  <div class="pane-body prose wide">
+  <div class="pane-body prose">
     <ul>
       <li><strong>The Welcome</strong> opens by itself: pick a market, pick a workspace, and take the short tour of the panels. Help in the bottom bar opens it again.</li>
       <li><strong>Market data needs no account.</strong> Charts fill at once from each exchange's own history. Trade-by-trade views (footprint, CVD) build from the day you install, while voldesk is open.</li>
@@ -139,6 +163,6 @@
 
 <script src="/assets/theme.js?v=20261210d"></script>
 <script src="/assets/nav.js?v=20261210d"></script>
-<script src="/assets/voldesk-download.js?v=20261210d"></script>
+<script src="/assets/voldesk-download.js?v=20261216a"></script>
 </body>
 </html>
