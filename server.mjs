@@ -11,21 +11,34 @@ const PUBLIC_DIR = join(__dirname, 'public');
 
 // Founder Beta payment settings, read from the environment on every request so a Railway variable change
 // (which restarts the service) shows up without a code change. Nothing here is secret: a USDC receiving
-// address is public. Only a well-formed address is ever sent to the page; anything else means "not set",
-// and the page then asks the visitor to DM or email for the address instead of showing a broken one.
+// address is public.
+// When USDC_ADDRESS is not set at all, the page shows Svenn's public receiving address on Base, Arbitrum or
+// Ethereum. USDC_ADDRESS / USDC_NETWORK override those defaults. If USDC_ADDRESS is set but empty or not a
+// well-formed address, no address is sent and the page asks the visitor to DM or email for it instead.
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const BASE58_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/; // Solana and other base58 chains
 const DEFAULT_FOUNDER_PRICE = '$19/mo';
+export const DEFAULT_USDC_ADDRESS = '0x9608d814683749d3b50F10845fC5578cF05D9A5b';
+export const DEFAULT_USDC_NETWORK = 'Base, Arbitrum, or Ethereum';
+
+const wellFormed = (a) => EVM_ADDRESS.test(a) || (!a.startsWith('0x') && BASE58_ADDRESS.test(a));
 
 export function founderOffer(env = process.env) {
-  const address = String(env.USDC_ADDRESS || '').trim();
-  const valid = EVM_ADDRESS.test(address) || (!address.startsWith('0x') && BASE58_ADDRESS.test(address));
   const price = String(env.FOUNDER_BETA_PRICE || '').trim().slice(0, 40) || DEFAULT_FOUNDER_PRICE;
-  const network = String(env.USDC_NETWORK || '').trim().slice(0, 40);
+  const addressSet = env.USDC_ADDRESS !== undefined && env.USDC_ADDRESS !== null;
+  const address = addressSet ? String(env.USDC_ADDRESS).trim() : DEFAULT_USDC_ADDRESS;
+  const valid = wellFormed(address);
+
+  const networkOverride = String(env.USDC_NETWORK ?? '').trim().slice(0, 60);
+  let network = null;
+  if (valid) {
+    if (networkOverride) network = networkOverride;
+    else if (address === DEFAULT_USDC_ADDRESS || EVM_ADDRESS.test(address)) network = DEFAULT_USDC_NETWORK;
+  }
   return {
     price,
     usdcAddress: valid ? address : null,
-    usdcNetwork: valid && network ? network : null,
+    usdcNetwork: network,
   };
 }
 
