@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Five months live: is the Sharpe 1.3, 1.7 or 2.2? · 7tics</title>
+<meta name="description" content="One live prop book, 115 trading days, three honest ways to count its Sharpe ratio. Why the flattering number is the wrong one, and why none of the three is proven yet.">
+<meta name="author" content="Svenn Mivedor">
+<meta property="og:title" content="Five months live: is the Sharpe 1.3, 1.7 or 2.2?">
+<meta property="og:description" content="Same book, same days, three Sharpe ratios. The 2.2 only counts the strategies that survived. The error bar swallows all three.">
+<meta property="og:type" content="article">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210d">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/assets/style.css?v=20261210d">
+<style>
+  /* The essays share this block; belongs in style.css. */
+  .article-meta { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; font-size:12px; color:var(--dim); margin-bottom:18px; }
+  .article-meta .sep { color:var(--faint); }
+  article .display { font-size:clamp(26px,5vw,34px); line-height:1.15; }
+  article h2 { font-size:18px; font-weight:700; line-height:1.3; color:var(--text); margin:48px 0 14px 0; padding-bottom:8px; border-bottom:1px solid var(--border); }
+  article p { margin:12px 0; max-width:var(--measure); }
+  article ul, article ol { max-width:var(--measure); padding-left:22px; }
+  article li { margin:6px 0; }
+  article li::marker { color:var(--faint); }
+  .tldr { background:var(--inset); border:1px solid var(--raised); border-left:2px solid var(--gold); padding:16px 20px; margin:24px 0; }
+  .tldr .label { font-size:14px; font-weight:700; color:var(--text); margin-bottom:8px; }
+  .table-wrap { overflow-x:auto; margin:18px 0; }
+  .stats { border-collapse:collapse; font-size:13px; min-width:520px; background:var(--inset); border:1px solid var(--raised); }
+  .stats th, .stats td { padding:8px 14px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--raised); font-variant-numeric:tabular-nums; }
+  .stats th { background:var(--head); color:var(--dim); font-weight:700; }
+  .stats th:first-child, .stats td:first-child { text-align:left; white-space:normal; color:var(--text); }
+  .stats tr:last-child td { border-bottom:0; }
+  .stats .up { color:var(--buy); }
+  .stats .down { color:var(--sell); }
+  .stats .key { color:var(--gold); font-weight:700; }
+  .article-footer { margin-top:64px; padding-top:32px; border-top:1px solid var(--border); display:flex; gap:24px; flex-wrap:wrap; align-items:center; }
+  .article-footer .author { flex:1; min-width:280px; }
+  .article-footer .author .name { font-size:14px; font-weight:700; color:var(--text); }
+  .article-footer .author .bio { font-size:13px; color:var(--dim); margin-top:6px; max-width:48ch; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <a class="brand" href="/">7tics</a>
+  <nav aria-label="Site">
+    <a href="/work/voldesk">voldesk</a>
+    <a href="/#community">Community</a>
+    <a href="/#work">Work</a>
+    <a href="/about">About</a>
+  </nav>
+  <a class="cta primary" href="/work/voldesk#download">Download voldesk</a>
+</header>
+
+<main class="section">
+
+<article>
+
+  <div class="article-meta">
+    <span>writing</span>
+    <span class="sep">·</span>
+    <span>2026-12-21</span>
+    <span class="sep">·</span>
+    <span>live record · Sharpe · prop firms</span>
+  </div>
+
+  <h1 class="display">
+    Five months live:<br>is the Sharpe 1.3,<br>1.7 or 2.2?
+  </h1>
+
+  <p class="pitch">
+    One prop book, 115 trading days, every deal logged. I can truthfully quote three different Sharpe ratios for it. Here are all three, which one I think is honest, and why none of them is proven yet.
+  </p>
+
+  <div class="tldr">
+    <div class="label">TL;DR</div>
+    <ul style="margin:0;">
+      <li>Counting everything on the account, including my own manual trades: <strong>1.3</strong>.</li>
+      <li>Counting every bot trade, including the strategies I later switched off: <strong>1.7</strong>.</li>
+      <li>Counting only the three strategies still running: <strong>2.2</strong>. This is the number people put on a landing page, and it is the wrong one.</li>
+      <li>With five months of data, one standard error on any of these is about &plusmn;2. None is statistically different from zero.</li>
+    </ul>
+  </div>
+
+  <h2>1 &middot; The book</h2>
+
+  <p>A $100k Derrick Capital account, traded by session range-breakout bots through MT5. Each strategy is one market in one time window, with a fixed risk per trade. The record below runs from 2026-07-14, the day deal logging went in, to 2026-12-21. It is built from the broker&rsquo;s own deal history: profit, commission and swap on every closed position.</p>
+
+  <p>Over that stretch seven strategies ran at some point. Four were switched off along the way. Three are still on: gold, ETH and USDJPY. I also placed 20 trades by hand in August and September.</p>
+
+  <h2>2 &middot; Three ways to count</h2>
+
+  <div class="table-wrap">
+  <table class="stats">
+    <thead>
+      <tr><th>What is counted</th><th>Trades</th><th>Return</th><th>Sharpe</th><th>Worst drawdown</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Everything on the account, manual trades included</td><td>285</td><td class="up">+5.6%</td><td class="key">1.33</td><td class="down">&minus;2.9%</td></tr>
+      <tr><td>Every bot trade, switched-off strategies included</td><td>265</td><td class="up">+6.6%</td><td class="key">1.70</td><td class="down">&minus;2.7%</td></tr>
+      <tr><td>Only the three strategies still running</td><td>202</td><td class="up">+7.7%</td><td class="key">2.21</td><td class="down">&minus;2.5%</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Same account, same days. The gap between the rows is two things I did: trading by hand (about &minus;1.0%) and running four strategies that lost a combined 1.2% before I turned them off.</p>
+
+  <p>The three survivors, one by one:</p>
+
+  <div class="table-wrap">
+  <table class="stats">
+    <thead>
+      <tr><th>Strategy</th><th>Trades</th><th>Return</th><th>Sharpe</th><th>Worst drawdown</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Gold (running since 10-09)</td><td>46</td><td class="up">+3.9%</td><td>1.56</td><td class="down">&minus;2.2%</td></tr>
+      <tr><td>ETH</td><td>56</td><td class="up">+2.4%</td><td>1.35</td><td class="down">&minus;2.4%</td></tr>
+      <tr><td>USDJPY</td><td>100</td><td class="up">+1.5%</td><td>0.70</td><td class="down">&minus;3.7%</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>And the whole account month by month:</p>
+
+  <div class="table-wrap">
+  <table class="stats">
+    <thead>
+      <tr><th>Month</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec (to 21st)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Everything on the account</td><td class="down">&minus;0.3%</td><td class="down">&minus;1.0%</td><td class="up">+4.0%</td><td class="down">&minus;1.4%</td><td class="up">+4.6%</td><td class="down">&minus;0.3%</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Two months made all of the money. That alone should make you careful with the headline.</p>
+
+  <h2>3 &middot; Why 2.2 is the wrong number</h2>
+
+  <p>The 2.2 row counts the three strategies that are still running. They are still running because they did well. The four that did badly were removed, and the 2.2 removes their losses from history along with them.</p>
+
+  <p>But on the day each of those four placed a trade, it was a strategy I believed in, with real money behind it. Nothing told me in advance which ones would be kept. A record that only shows the keepers describes a trader who knew the future.</p>
+
+  <p>The same goes for the manual trades. They were my decisions on this account. If the question is &ldquo;what did the bots do,&rdquo; the 1.7 row is the answer. If the question is &ldquo;what did this account do with me in charge of it,&rdquo; it is 1.3.</p>
+
+  <h2>4 &middot; Why none of them is proven</h2>
+
+  <p>A Sharpe ratio measured over a short stretch is a noisy estimate. A standard rule of thumb for its standard error is the square root of (1 + S&sup2;/2) divided by the number of years. With 115 trading days, that is under half a year:</p>
+
+  <div class="table-wrap">
+  <table class="stats">
+    <thead>
+      <tr><th>Row</th><th>Sharpe</th><th>One standard error</th><th>t-stat of the daily mean</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Everything</td><td>1.33</td><td>&plusmn;2.0</td><td>0.90</td></tr>
+      <tr><td>Every bot trade</td><td>1.70</td><td>&plusmn;2.3</td><td>1.15</td></tr>
+      <tr><td>Three survivors</td><td>2.21</td><td>&plusmn;2.7</td><td>1.49</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>A t-stat near 2 is the usual bar for &ldquo;probably not luck.&rdquo; None of these reaches it. The three rows are not even distinguishable from each other, let alone from zero.</p>
+
+  <p>There is a second check. Replaying the same three strategies over history back to 2018, at the costs they pay live, gives a Sharpe of about 0.6. The live record so far is running well ahead of that. The boring explanation is that five months happened to be a good five months, and the long-run number is closer to the backtest. The data cannot yet rule that out.</p>
+
+  <h2>5 &middot; What is not in the numbers</h2>
+
+  <ul>
+    <li><strong>The first two months.</strong> Between mid-May and 2026-07-14 the account lost about 4.8% with no deal log. There is no daily record to compute anything from, so it is left out of every row above. Add it back and the account is up under 1% since it opened.</li>
+    <li><strong>Four days in October.</strong> From 10-17 to 10-21 the book moved between terminals and nothing was recorded. Those days are counted as flat.</li>
+    <li><strong>Open positions.</strong> Only closed trades are counted, on the day they closed.</li>
+  </ul>
+
+  <h2>6 &middot; How it was computed</h2>
+
+  <ul>
+    <li>Net per trade = profit + commission + swap, summed over every deal of the position.</li>
+    <li>Daily P&amp;L = sum of trades closed that day, over all 115 weekdays in the window. Days with no closed trade count as zero.</li>
+    <li>Sharpe = mean daily P&amp;L &divide; standard deviation of daily P&amp;L &times; &radic;252. No risk-free rate subtracted.</li>
+    <li>Returns and drawdowns are a percent of the fixed $100k starting balance, on closed-trade equity.</li>
+  </ul>
+
+  <h2>7 &middot; The rule I take from it</h2>
+
+  <p>When someone shows you a live Sharpe, ask three questions. Does it include the strategies they stopped running? Does it include what they did by hand? How many days is it? If the answers are no, no and &ldquo;a few months,&rdquo; you are looking at the 2.2 row.</p>
+
+  <p>I will keep quoting all three, and update this page as the days add up. A full year gets the error bar to roughly &plusmn;1.4. That is when the number starts to mean something.</p>
+
+  <div class="article-footer">
+    <div class="author">
+      <div class="name">Svenn Mivedor</div>
+      <div class="bio">AI-native quant. Live prop trading systems, multi-broker MT5 plumbing, agent ops on production books. <a href="/#work">See the work</a></div>
+    </div>
+    <a class="btn big primary" href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a call</a>
+  </div>
+
+</article>
+
+</main>
+
+<footer class="footer"><span>© 2026 · 7tics · Svenn Mivedor</span><nav class="elsewhere" aria-label="Elsewhere"><a href="https://whop.com/7tics/" target="_blank" rel="noopener">Whop</a><a href="https://x.com/7tics7y" target="_blank" rel="noopener">X</a><a href="https://github.com/svennm" target="_blank" rel="noopener">GitHub</a><a href="mailto:svennmivedor@gmail.com?subject=%5B7tics%5D%20inquiry">Email</a></nav></footer>
+
+</body>
+</html>
