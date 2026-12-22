@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bots, set up for you · 7tics</title>
+<meta name="description" content="The perp bots I run, installed on your own server and running day and night. Your keys and your funds stay with you. Pay by card or in USDC.">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210d">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/assets/style.css?v=20261210d">
+<link rel="stylesheet" href="/assets/bots.css?v=20261222a">
+</head>
+<body>
+
+<header class="header">
+  <a class="brand" href="/">7tics</a>
+  <nav aria-label="Site">
+    <a href="/work/voldesk">voldesk</a>
+    <a href="/work/bots" aria-current="page">Bots</a>
+    <a href="/#community">Community</a>
+    <a href="/#work">Work</a>
+    <a href="/about">About</a>
+  </nav>
+  <a class="cta primary" href="#pay">Set it up for me</a>
+</header>
+
+<main class="dock">
+
+<section class="pane w5">
+  <p class="tabs"><span class="tab">Work / Bots</span><span class="meta"><span class="badge beta"><span class="dot"></span>Setup service</span></span></p>
+  <div class="pane-body" style="padding-top:32px;padding-bottom:36px">
+    <h1 class="display">Bots, set up for you</h1>
+    <p class="pitch">The perp bots I run, installed on your own server and running day and night. Your keys and your funds stay with you.</p>
+    <div class="actions">
+      <a class="btn big primary" href="#pay">Set it up for me</a>
+    </div>
+  </div>
+</section>
+
+<section class="pane w7">
+  <h2 class="tabs"><span class="tab">What you get</span></h2>
+  <div class="pane-body prose">
+    <ul>
+      <li><strong>Installed on your server.</strong> You rent a small Linux server (a VPS); I install the bots on it as a service that starts again by itself after a restart.</li>
+      <li><strong>Running day and night.</strong> A bot on a laptop misses every close while the laptop sleeps. On a server it does not.</li>
+      <li><strong>Your keys stay yours.</strong> The API key for your trading account sits on your server only. I never hold your key or your funds.</li>
+      <li><strong>A status message every day</strong> on Discord or Telegram, so you know it is alive.</li>
+      <li><strong>Monthly.</strong> One setup fee, then a monthly fee while I keep it running and up to date. Stop whenever you want; the server and the account are yours.</li>
+    </ul>
+    <p class="dl-meta">The bots themselves will be a free and open download here, with a backtest you run on your own computer and a paper mode. That download is not out yet.</p>
+  </div>
+</section>
+
+<section class="pane" id="pay">
+  <h2 class="tabs"><span class="tab">Set it up for me</span><span class="meta">card or USDC</span></h2>
+  <div class="pane-body">
+    <div class="pay-grid">
+
+      <div class="pay-opt">
+        <h3>Pay by card</h3>
+        <p class="small">Card billing runs through Whop and renews by itself each month.</p>
+        <div class="actions"><a class="btn big primary" href="https://whop.com/7tics/" target="_blank" rel="noopener">Pay on Whop</a></div>
+      </div>
+
+      <div class="pay-opt wide">
+        <h3>Pay in USDC</h3>
+        <ol class="pay-steps">
+          <li>
+            <label for="pay-handle">Where I can reach you (Discord name or email)</label>
+            <input id="pay-handle" type="text" autocomplete="off" spellcheck="false" placeholder="yourname or you@example.com">
+          </li>
+          <li>
+            <span class="pay-label">What you are paying for</span>
+            <label class="pay-radio"><input type="radio" name="pay-what" value="first" checked> Setup and the first month</label>
+            <label class="pay-radio"><input type="radio" name="pay-what" value="month"> One more month</label>
+          </li>
+          <li>
+            <span class="pay-label">Send exactly this amount</span>
+            <div class="pay-amount" id="pay-amount">Type your name above</div>
+            <p class="small" id="pay-amount-note">The cents are yours alone. They are how I tell your payment from someone else's.</p>
+          </li>
+          <li>
+            <span class="pay-label">To this address</span>
+            <div class="pay-addr-row">
+              <code class="pay-addr" id="pay-addr">0x9608d814683749d3b50F10845fC5578cF05D9A5b</code>
+              <button class="btn" id="pay-copy" type="button">Copy</button>
+            </div>
+            <img class="pay-qr" src="/assets/bots/usdc-qr.svg?v=20261222a" width="168" height="168" alt="QR code of the receiving address">
+            <ul class="pay-nets">
+              <li><strong>Hyperliquid:</strong> Send USDC to this address from your Hyperliquid account. Free and instant.</li>
+              <li><strong>Arbitrum:</strong> send USDC on the Arbitrum One network.</li>
+            </ul>
+            <p class="note small">Only USDC, and only one of these two ways. Anything sent on another network or as another coin may be lost.</p>
+          </li>
+          <li>
+            <span class="pay-label">Then tell me</span>
+            <p class="small">Message me with the same name you typed above: <a id="pay-mail" href="mailto:svennmivedor@gmail.com?subject=%5B7tics%5D%20bot%20setup">svennmivedor@gmail.com</a> or <a href="https://x.com/7tics7y" target="_blank" rel="noopener">x.com/7tics7y</a>. I confirm the payment and we arrange the setup.</p>
+          </li>
+        </ol>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section class="pane">
+  <h2 class="tabs"><span class="tab">Read this first</span></h2>
+  <div class="pane-body prose">
+    <ul>
+      <li>This is software and a setup service. Nothing here is investment advice.</li>
+      <li>Trading perps can lose money, including all of it. Past results do not predict future results.</li>
+      <li>I never hold your keys or your funds. The bots trade your own account from your own server.</li>
+    </ul>
+  </div>
+</section>
+
+<nav class="pane pager" aria-label="More work">
+  <a href="/">All work</a>
+  <a href="/work/voldesk">voldesk</a>
+</nav>
+
+</main>
+
+<footer class="footer"><span>© 2026 · 7tics · Svenn Mivedor</span><nav class="elsewhere" aria-label="Elsewhere"><a href="https://whop.com/7tics/" target="_blank" rel="noopener">Whop</a><a href="https://x.com/7tics7y" target="_blank" rel="noopener">X</a><a href="https://github.com/svennm" target="_blank" rel="noopener">GitHub</a><a href="mailto:svennmivedor@gmail.com?subject=%5B7tics%5D%20inquiry">Email</a></nav></footer>
+
+<script src="/assets/theme.js?v=20261210d"></script>
+<script src="/assets/nav.js?v=20261210d"></script>
+<script src="/assets/bots-pay.js?v=20261222a"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+/* bots.css — the pay panel on /work/bots. Colours and type come from style.css. */
+
+.pay-grid { display: flex; flex-wrap: wrap; gap: 28px 48px; }
+.pay-opt { flex: 1 1 240px; min-width: 0; }
+.pay-opt.wide { flex: 3 1 420px; }
+.pay-opt h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+
+.pay-steps { padding-left: 22px; max-width: var(--measure); }
+.pay-steps > li { margin: 0 0 20px; }
+.pay-steps > li::marker { color: var(--faint); }
+.pay-steps label, .pay-label { display: block; font-size: 12px; color: var(--dim); margin-bottom: 6px; }
+.pay-steps label.pay-radio { color: var(--text); font-size: 13px; margin-bottom: 4px; cursor: pointer; }
+
+.pay-steps input[type="text"] {
+  width: 100%; max-width: 44ch;
+  background: var(--input); color: var(--text);
+  border: 1px solid var(--border); border-radius: 0;
+  font: inherit; font-size: 14px; padding: 8px 10px;
+}
+.pay-steps input[type="text"]:focus-visible { outline: 1px solid var(--gold); outline-offset: 0; }
+.pay-steps input[type="radio"] { accent-color: var(--gold); margin-right: 6px; }
+
+.pay-amount { font-size: 22px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+.pay-amount + .small { margin-top: 4px; }
+
+.pay-addr-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.pay-addr {
+  flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere;
+  background: var(--input); border: 1px solid var(--border);
+  padding: 8px 10px; font-size: 13px; color: var(--text);
+}
+.pay-qr { display: block; margin-top: 12px; background: #fff; }
+.pay-nets { list-style: none; padding: 0; margin: 12px 0; font-size: 13px; color: var(--dim); }
+.pay-nets li { margin: 4px 0; }
+.pay-nets strong { color: var(--text); }
