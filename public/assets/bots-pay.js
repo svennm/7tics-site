@@ -3,7 +3,8 @@
 // name the visitor types, so two payments on the same day can be told apart on the public ledger.
 (function () {
   // Prices in whole US dollars. null = not set yet (the panel then says so instead of an amount).
-  const PRICE = { setup: null, monthly: null };
+  // first = the setup with the first month included. Keep in step with the prices written in bots.html.
+  const PRICE = { first: 500, monthly: 100 };
 
   const handle = document.getElementById('pay-handle');
   const amount = document.getElementById('pay-amount');
@@ -31,7 +32,7 @@
   function render() {
     const name = normal(handle.value);
     const what = document.querySelector('input[name="pay-what"]:checked').value;
-    if (PRICE.setup === null || PRICE.monthly === null) {
+    if (PRICE.first === null || PRICE.monthly === null) {
       amount.textContent = 'Price not set yet';
       note.hidden = true;
       return;
@@ -41,7 +42,7 @@
       note.hidden = true;
       return;
     }
-    const dollars = what === 'first' ? PRICE.setup + PRICE.monthly : PRICE.monthly;
+    const dollars = what === 'first' ? PRICE.first : PRICE.monthly;
     const c = cents(name);
     const text = dollars + '.' + String(c).padStart(2, '0') + ' USDC';
     amount.textContent = text;
