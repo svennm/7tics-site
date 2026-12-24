@@ -96,37 +96,28 @@ test('GET /api/founder-offer with USDC_ADDRESS="" or malformed returns no addres
   }
 });
 
-test('/work/voldesk shows Free Beta and Paid Founder Beta with the default USDC address, networks and Copy button', async () => {
-  setEnv({});
+test('/work/voldesk points to the sventics.tech plans instead of the $19/mo USDC Founder Beta', async () => {
   const r = await fetch(base + '/work/voldesk');
   assert.equal(r.status, 200);
   const html = await r.text();
   assert.match(html, /id="beta-plans"/);
-  assert.match(html, /Free Beta/);
-  assert.match(html, /Paid Founder Beta/);
-  assert.match(html, /Live updates/);
-  assert.match(html, /Direct feature requests/);
-  assert.match(html, /Locked-in founder pricing/);
-  assert.match(html, /href="#download">Download the free beta/);
-  // Address block is visible by default, with the real address baked in so it shows even without JavaScript.
-  assert.match(html, /<div data-usdc-set>/);
-  assert.match(html, new RegExp('data-usdc-address>' + DEFAULT_USDC_ADDRESS + '<'));
-  assert.match(html, /data-usdc-copy>Copy</);
-  assert.match(html, /data-usdc-network>Base, Arbitrum, or Ethereum</);
-  assert.match(html, /Send only USDC, on <span data-usdc-network-text>Base, Arbitrum, or Ethereum<\/span>/);
-  assert.match(html, /with the tx hash for access/);
-  // DM/email fallback is present but hidden until the server says there is no usable address.
-  assert.match(html, /<p data-usdc-unset hidden>Pay in USDC: DM <a href="https:\/\/x\.com\/7tics7y"/);
-  assert.match(html, /founder-offer\.js/);
+  assert.match(html, /href="https:\/\/sventics\.tech\/#tiers"/);
+  assert.match(html, /href="https:\/\/sventics\.tech\/download"/);
+  assert.match(html, /voldesk Pro/);
+  assert.match(html, /\$39 <span>every 30 days/);
+  assert.match(html, /Build seat/);
+  assert.match(html, /\$249 <span>every 30 days/);
+  assert.match(html, /10 seats/);
+  for (const gone of [/Founder Beta/, /\$19/, /data-usdc/, /founder-offer\.js/, /0x[0-9a-fA-F]{40}/, /tx hash/]) {
+    assert.doesNotMatch(html, gone);
+  }
 });
 
-test('the only wallet-looking address in the static pages is the default receiving address', async () => {
-  for (const f of ['public/index.html', 'public/work/voldesk.html', 'public/assets/founder-offer.js']) {
+test('the voldesk page carries no wallet address', async () => {
+  for (const f of ['public/work/voldesk.html']) {
     const text = await readFile(new URL('../' + f, import.meta.url), 'utf8');
-    for (const m of text.match(/0x[0-9a-fA-F]{40}/g) || []) assert.equal(m, DEFAULT_USDC_ADDRESS, f);
+    assert.equal((text.match(/0x[0-9a-fA-F]{40}/g) || []).length, 0, f);
   }
-  const page = await readFile(new URL('../public/work/voldesk.html', import.meta.url), 'utf8');
-  assert.ok(page.includes(DEFAULT_USDC_ADDRESS));
 });
 
 test('existing routes still work', async () => {
