@@ -7,7 +7,7 @@
 <meta name="description" content="voldesk: a desktop order-flow desk for crypto. Charts, footprint, CVD, order book heatmap and volatility from many exchanges in one window. Beta downloads for Windows, Mac and Linux, with install steps.">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210d">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="/assets/style.css?v=20261210d">
+<link rel="stylesheet" href="/assets/style.css?v=20261220a">
 </head>
 <body>
 
@@ -57,6 +57,48 @@
     <p class="dl-meta" id="dl-mac-note" hidden>The Mac build is not in this release yet.</p>
     <p class="dl-meta" id="dl-linux-note" hidden>The Linux build is not in this release yet.</p>
     <p class="dl-meta">The Mac and Linux builds are unofficial for now. The Mac build is made for macOS 14 and later but tried only on one Mac with macOS 26; the Linux build is tried only in a virtual machine with Ubuntu 24.04, not yet on a real Linux computer. If it does not start on yours, tell me which computer and which system.</p>
+  </div>
+</section>
+
+<section class="pane w6 plan" id="beta-plans">
+  <h2 class="tabs"><span class="tab">Free Beta</span><span class="meta"><span class="badge live"><span class="dot"></span>$0</span></span></h2>
+  <div class="pane-body">
+    <p class="plan-price">$0 <span>free download</span></p>
+    <ul class="plan-list">
+      <li><strong>Public snapshot builds</strong> for Windows, Mac and Linux, posted on this page.</li>
+      <li><strong>The full desk:</strong> multi-venue footprint, heatmap, DOM and CVD, plus the scanner across 900+ markets.</li>
+      <li><strong>The community Discord:</strong> <a href="https://discord.gg/7329YsCtfU" target="_blank" rel="noopener">discord.gg/7329YsCtfU</a>.</li>
+    </ul>
+    <div class="actions">
+      <a class="btn big" href="#download">Download the free beta</a>
+    </div>
+  </div>
+</section>
+
+<section class="pane w6 plan plan-founder">
+  <h2 class="tabs"><span class="tab">Paid Founder Beta</span><span class="meta"><span class="badge beta"><span class="dot"></span>Founder rate</span></span></h2>
+  <div class="pane-body">
+    <p class="plan-price"><span data-founder-price>$19/mo</span> <span>locked founder rate</span></p>
+    <ul class="plan-list">
+      <li><strong>Live updates:</strong> the latest builds as I ship them, ahead of the public snapshots.</li>
+      <li><strong>Direct feature requests:</strong> ask for features, presets and bug fixes, and they go straight onto my list.</li>
+      <li><strong>Direct line to me:</strong> a private founder channel and DMs with me.</li>
+      <li><strong>Locked-in founder pricing</strong> when v1 launches.</li>
+    </ul>
+    <div class="usdc" data-usdc>
+      <p class="usdc-title">Pay in USDC</p>
+      <div data-usdc-set>
+        <dl class="usdc-rows">
+          <dt>Address</dt>
+          <dd><code class="usdc-addr" data-usdc-address>0x9608d814683749d3b50F10845fC5578cF05D9A5b</code> <button class="btn" type="button" data-usdc-copy>Copy</button></dd>
+          <dt>Network</dt>
+          <dd data-usdc-network>Base, Arbitrum, or Ethereum</dd>
+        </dl>
+        <p class="dl-meta">Send only USDC, on <span data-usdc-network-text>Base, Arbitrum, or Ethereum</span>. Then DM <a href="https://x.com/7tics7y" target="_blank" rel="noopener">@7tics7y</a> or email <a href="mailto:svennmivedor@gmail.com?subject=%5Bvoldesk%5D%20Founder%20Beta%20payment">svennmivedor&#64;gmail.com</a> with the tx hash for access, and I send you the latest build and the founder channel invite.</p>
+      </div>
+      <p data-usdc-unset hidden>Pay in USDC: DM <a href="https://x.com/7tics7y" target="_blank" rel="noopener">@7tics7y</a> or email <a href="mailto:svennmivedor@gmail.com?subject=%5Bvoldesk%5D%20Founder%20Beta%20payment">svennmivedor&#64;gmail.com</a> for the wallet address and access.</p>
+    </div>
+    <p class="dl-meta">Prefer to talk first? <a href="https://calendly.com/svennmivedor/discovery-call" target="_blank" rel="noopener">Book a 20-min call</a>.</p>
   </div>
 </section>
 
@@ -165,5 +207,6 @@
 <script src="/assets/theme.js?v=20261210d"></script>
 <script src="/assets/nav.js?v=20261210d"></script>
 <script src="/assets/voldesk-download.js?v=20261216a"></script>
+<script src="/assets/founder-offer.js?v=20261220b"></script>
 </body>
 </html>
