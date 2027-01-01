@@ -5,21 +5,72 @@ import assert from 'node:assert/strict';
 import { memoryStore, postgresStore, storeFromEnv } from '../lib/account-store.mjs';
 
 async function checks(t, store) {
-  await t.test('a player is made once, whatever the capitals', async () => {
-    const sam = await store.createUser('Sam', 'sam', 'hash-1');
-    assert.deepEqual({ name: sam.name, key: sam.key, pass: sam.pass }, { name: 'Sam', key: 'sam', pass: 'hash-1' });
+  const player = (name, email, pass = 'hash') => ({ name, key: name.toLowerCase(), pass, email, emailKey: email.toLowerCase() });
+
+  await t.test('a player is made once, whatever the capitals of the name or the email', async () => {
+    const { user: sam } = await store.createUser(player('Sam', 'Sam@Mail.example', 'hash-1'));
+    assert.deepEqual({ name: sam.name, key: sam.key, pass: sam.pass, email: sam.email, emailKey: sam.emailKey },
+      { name: 'Sam', key: 'sam', pass: 'hash-1', email: 'Sam@Mail.example', emailKey: 'sam@mail.example' });
     assert.equal(typeof sam.id, 'string');
-    assert.equal(await store.createUser('SAM', 'sam', 'hash-2'), null);
+    assert.deepEqual(await store.createUser(player('SAM', 'other@mail.example')), { taken: 'name' });
+    assert.deepEqual(await store.createUser(player('Samuel', 'SAM@mail.example')), { taken: 'email' });
     assert.deepEqual(await store.userByKey('sam'), sam);
+    assert.deepEqual(await store.userByEmail('sam@mail.example'), sam);
     assert.deepEqual(await store.userById(sam.id), sam);
     assert.equal(await store.userByKey('nobody'), null);
+    assert.equal(await store.userByEmail('nobody@mail.example'), null);
+    assert.equal(await store.userByEmail('sam'), null, 'a name is not an email');
     assert.equal(await store.userById('999999'), null);
     assert.equal(await store.countUsers(), 1);
-    // Two sign-ups for one name at the same moment: one of them gets it.
-    const both = await Promise.all([store.createUser('Kim', 'kim', 'a'), store.createUser('kim', 'kim', 'b')]);
-    assert.equal(both.filter(Boolean).length, 1);
+    // Two sign-ups for one name at the same moment, and two for one email: one of each gets it.
+    const names = await Promise.all([store.createUser(player('Kim', 'kim@a.example')), store.createUser(player('kim', 'kim@b.example'))]);
+    assert.deepEqual(names.map((r) => !!r.user).sort(), [false, true]);
+    assert.equal(names.find((r) => !r.user).taken, 'name');
+    const mails = await Promise.all([store.createUser(player('Lee', 'lee@a.example')), store.createUser(player('Lea', 'LEE@a.example'))]);
+    assert.deepEqual(mails.map((r) => !!r.user).sort(), [false, true]);
+    assert.equal(mails.find((r) => !r.user).taken, 'email');
+    assert.equal(await store.countUsers(), 3);
     await store.setPass(sam.id, 'hash-3');
     assert.equal((await store.userById(sam.id)).pass, 'hash-3');
+  });
+
+  await t.test('an email is changed to one nobody else has', async () => {
+    const sam = await store.userByKey('sam'), kim = await store.userByKey('kim');
+    assert.equal(await store.setEmail(sam.id, kim.email, kim.emailKey), false, "another player's");
+    assert.equal((await store.userById(sam.id)).email, 'Sam@Mail.example');
+    assert.equal(await store.setEmail(sam.id, 'Sam@New.example', 'sam@new.example'), true);
+    assert.equal(await store.userByEmail('sam@mail.example'), null, 'the old one finds nobody');
+    assert.equal((await store.userByEmail('sam@new.example')).id, sam.id);
+    assert.equal(await store.setEmail(sam.id, 'sam@new.example', 'sam@new.example'), true, 'their own again');
+    assert.equal(await store.setEmail('999999', 'x@y.example', 'x@y.example'), false);
+    const { user: ann } = await store.createUser(player('Ann', 'sam@mail.example'));
+    assert.ok(ann, 'and the old one is free for someone else');
+    await store.deleteUser(ann.id);
+    assert.equal(await store.setEmail(sam.id, 'Sam@Mail.example', 'sam@mail.example'), true);
+  });
+
+  await t.test('a password reset is used once, by whoever is first, before it runs out', async () => {
+    const sam = await store.userByKey('sam'), kim = await store.userByKey('kim');
+    await store.newReset('r1', sam.id, 5000);
+    await store.newReset('r2', sam.id, 5000);
+    await store.newReset('r3', kim.id, 5000);
+    assert.deepEqual(await store.reset('r1'), { userId: sam.id, expires: 5000 });
+    assert.equal(await store.reset('none'), null);
+    assert.ok(await store.reset('r1'), 'looking does not use it up');
+    const both = await Promise.all([store.takeReset('r1', 1000), store.takeReset('r1', 1000)]);
+    assert.deepEqual(both.sort(), [null, sam.id].sort(), 'of two uses at once, one');
+    assert.equal(await store.takeReset('r1', 1000), null);
+    assert.equal(await store.reset('r1'), null);
+    assert.equal(await store.takeReset('r2', 5000), null, 'too old');
+    assert.equal(await store.reset('r2'), null, 'and gone for trying');
+    await store.newReset('r4', sam.id, 9000);
+    await store.newReset('r5', sam.id, 9000);
+    await store.dropResetsOf(sam.id);
+    assert.equal(await store.reset('r4'), null);
+    assert.equal(await store.reset('r5'), null);
+    assert.ok(await store.reset('r3'), "another player's stays");
+    await store.dropExpired(5000);
+    assert.equal(await store.reset('r3'), null, 'run out');
   });
 
   await t.test('sessions are found, extended, dropped and run out', async () => {
@@ -70,13 +121,17 @@ async function checks(t, store) {
   await t.test('a deleted player leaves nothing behind', async () => {
     const sam = await store.userByKey('sam');
     await store.newSession('t9', sam.id, 99000);
+    await store.newReset('r9', sam.id, 99000);
     await store.deleteUser(sam.id);
     assert.equal(await store.userByKey('sam'), null);
+    assert.equal(await store.userByEmail('sam@mail.example'), null);
     assert.equal(await store.session('t9'), null);
+    assert.equal(await store.reset('r9'), null);
+    assert.equal(await store.takeReset('r9', 0), null);
     assert.equal(await store.record(sam.id), null);
-    assert.equal(await store.countUsers(), 1);
-    const again = await store.createUser('sam', 'sam', 'hash-9');
-    assert.ok(again && again.id !== sam.id, 'and the name is free again');
+    assert.equal(await store.countUsers(), 2);
+    const { user: again } = await store.createUser(player('sam', 'sam@mail.example', 'hash-9'));
+    assert.ok(again && again.id !== sam.id, 'and the name and the email are free again');
     assert.equal(await store.record(again.id), null);
   });
 }
@@ -88,16 +143,27 @@ test('the store in memory', async (t) => {
 test('the store in Postgres', { skip: process.env.TEST_DATABASE_URL ? false : 'TEST_DATABASE_URL is not set' }, async (t) => {
   const { default: pg } = await import('pg');
   const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 5 });
-  await pool.query('DROP TABLE IF EXISTS play_records, play_sessions, play_users');
+  await pool.query('DROP TABLE IF EXISTS play_records, play_resets, play_sessions, play_users');
   const store = postgresStore(pool);
   try {
     await checks(t, store);
     await t.test('the tables are made once and found again', async () => {
       const second = postgresStore(pool);
-      assert.equal(await second.countUsers(), 2);
+      assert.equal(await second.countUsers(), 3);
+    });
+    await t.test('a database made before accounts had an email gets the column, and its players keep their names', async () => {
+      await pool.query('DROP TABLE IF EXISTS play_records, play_resets, play_sessions, play_users');
+      await pool.query(`CREATE TABLE play_users (id bigserial PRIMARY KEY, name text NOT NULL, name_key text NOT NULL UNIQUE, pass text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
+      await pool.query(`INSERT INTO play_users (name, name_key, pass) VALUES ('Old', 'old', 'h1'), ('Older', 'older', 'h2')`);
+      const third = postgresStore(pool);
+      const old = await third.userByKey('old');
+      assert.deepEqual({ name: old.name, email: old.email, emailKey: old.emailKey }, { name: 'Old', email: null, emailKey: null });
+      assert.equal(await third.setEmail(old.id, 'old@mail.example', 'old@mail.example'), true);
+      assert.equal((await third.userByEmail('old@mail.example')).id, old.id);
+      assert.equal((await third.userByKey('older')).email, null, 'two players without one are no clash');
     });
   } finally {
-    await pool.query('DROP TABLE IF EXISTS play_records, play_sessions, play_users');
+    await pool.query('DROP TABLE IF EXISTS play_records, play_resets, play_sessions, play_users');
     await store.close();
   }
 });

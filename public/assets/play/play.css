@@ -442,6 +442,14 @@ body.in-round #app { padding-bottom: 0; }
 .acct label { font-size: 13px; font-weight: 700; color: var(--dim); margin-top: 6px; }
 .acct input { width: 100%; min-height: 48px; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 17px; }
 .acct input:focus-visible { outline: 3px solid var(--hot); outline-offset: 1px; border-color: transparent; }
+.acct .field { display: grid; gap: 6px; }
+.acct .field[hidden] { display: none; }
+.acct .forgot { justify-self: center; margin-top: 12px; font-size: 14px; }
+.acct .sent { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); font-weight: 700; color: var(--up-t); line-height: 1.45; }
+.acct .mail { color: var(--dim); overflow-wrap: anywhere; }
+.acct .mail b { color: var(--text); }
+.acct #acct-who { overflow-wrap: anywhere; }
+.acct #rs-dead .btn3d { margin-top: 12px; width: 100%; }
 .acct .passrow { position: relative; }
 .acct .passrow input { padding-right: 68px; }
 .acct .passrow .linkbtn { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; }

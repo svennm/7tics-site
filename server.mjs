@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { addDays, dayOfYear, daysInYear, isDate } from './public/assets/play/engine.mjs';
 import { accountRoutes } from './lib/account-api.mjs';
 import { storeFromEnv } from './lib/account-store.mjs';
+import { mailerFromEnv } from './lib/mailer.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -96,7 +97,7 @@ app.get('/api/daily/:date', (req, res) => {
 // Accounts for the daily, for players who want their rating on every device. Kept in Postgres where DATABASE_URL names
 // one; without it the site keeps no accounts, the page does not offer them, and everyone plays as a guest.
 export const accounts = await storeFromEnv();
-app.use('/api/account', accountRoutes({ store: accounts }));
+app.use('/api/account', accountRoutes({ store: accounts, mailer: mailerFromEnv(), site: process.env.SITE_URL }));
 
 app.use(express.static(PUBLIC_DIR, {
   extensions: ['html'],

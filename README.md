@@ -62,19 +62,25 @@ own midnight.
 - Records (the rounds, and from them the streak and the rating) are kept in the browser's `localStorage`. Everyone
   plays as a guest first, and a guest's record stays on that one device. The rating is worked out again from the
   rounds each time, never stored.
-- **Accounts** are optional, and only there when the server has a database (see below). Signing up takes a username
-  and a password, nothing else; from then on the finished rounds are also kept on the server, and are there on
-  every device the player logs in on.
-  - `public/assets/play/account.mjs` holds the rules the page and the server share: what a name and a password may
-    be, what a record may hold (`clean`), and how the records of two devices become one (`merge`): every round of
-    both, and of two plays of one chart the earlier stands, so a chart cannot be played again elsewhere for a
-    better result.
-  - `lib/account-api.mjs` is `/api/account`: sign up, log in, log out, change password, delete, and the record.
-    Passwords are kept as scrypt hashes with their own salt; a session is 32 random bytes in an `HttpOnly`,
-    `SameSite=Lax` cookie (`Secure` over https) and the store holds only its SHA-256. Tries are limited per visitor
-    and per name. There is no email, so a forgotten password cannot be reset.
-  - `lib/account-store.mjs` keeps players, sessions and records: in Postgres (tables `play_users`,
-    `play_sessions`, `play_records`, made on first use) or in memory for tests.
+- **Accounts** are optional, and only there when the server has a database (see below). Signing up takes an email,
+  a username and a password; from then on the finished rounds are also kept on the server, and are there on every
+  device the player logs in on, with the username or the email.
+  - `public/assets/play/account.mjs` holds the rules the page and the server share: what an email, a name and a
+    password may be, what a record may hold (`clean`), and how the records of two devices become one (`merge`):
+    every round of both, and of two plays of one chart the earlier stands, so a chart cannot be played again
+    elsewhere for a better result.
+  - `lib/account-api.mjs` is `/api/account`: sign up, log in, log out, change password, change email, forgot and
+    reset, delete, and the record. Passwords are kept as scrypt hashes with their own salt; a session is 32 random
+    bytes in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` over https) and the store holds only its SHA-256. Tries
+    are limited per visitor, per name and per email.
+  - A forgotten password is reset through a link mailed to the account's email (`lib/mailer.mjs`, see Deploy). The
+    link works once, for an hour, and the store holds only the SHA-256 of its token. The token is after a `#`
+    (`/play#reset=…`), so it reaches neither the server's log nor any other site. Asking for a link answers the
+    same whether or not the email has an account. A new password logs every other device out; a new password or a
+    new email ends the links already mailed. The email is not verified at sign-up: a mistyped one cannot be reset
+    until the player changes it in the account sheet.
+  - `lib/account-store.mjs` keeps players, sessions, resets and records: in Postgres (tables `play_users`,
+    `play_sessions`, `play_resets`, `play_records`, made on first use) or in memory for tests.
   - In the browser, `store.owner` says whose rounds it holds. A guest's rounds join the account on sign up or log
     in; logging out leaves the browser an empty guest; another player's rounds are never merged in.
 - The sets hold the answers (`truth`) and the candles still to come. The API keeps a future day back, but the files
@@ -99,3 +105,16 @@ Accounts for the daily need a Postgres database: add one to the Railway project 
 connection string as `DATABASE_URL`. Without `DATABASE_URL` the site runs as before: no accounts are offered and
 everyone plays as a guest. `PLAY_ACCOUNTS=memory` keeps accounts in memory instead, for trying the site locally
 (they are gone when the server stops).
+
+Resetting a forgotten password needs a way to send mail. The site uses [Resend](https://resend.com) over its HTTP
+API; set both of these on the service:
+
+- `RESEND_API_KEY`: the key of a Resend account.
+- `MAIL_FROM`: who the mail is from, for example `7tics <play@7tics.com>`. The domain has to be verified in that
+  Resend account first (it gives DNS records to add in Cloudflare).
+
+Without both, accounts still work and the page does not offer "forgot your password?". `SITE_URL` is the address
+the mailed link points at (default `https://7tics.com`). `PLAY_MAIL=log` prints each mail to the console instead of
+sending it, for trying the site locally only: whoever reads that log can use the link.
+
+With accounts the site holds personal data (each player's email), which it did not before.

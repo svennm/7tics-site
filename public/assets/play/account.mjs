@@ -1,19 +1,19 @@
 // account.mjs — an account is optional. Anyone plays straight away as a guest, with the record kept in the browser;
-// signing up (a username and a password, nothing else) keeps it on the server too, so it is there on every device
-// the player logs in on.
+// signing up (an email, a username and a password) keeps it on the server too, so it is there on every device the
+// player logs in on, with the username or the email. The email is what a forgotten password is reset through.
 //
 // What is kept for an account is the finished rounds, a day at a time. Two devices that both played are merged, never
 // overwritten: of two plays of the same chart the earlier one stands, so a chart cannot be played again elsewhere for
 // a better result. The rating is not kept: it is worked out from the rounds, as everywhere.
 //
-// Shared by the page, the server and the tests: the rules for a name and a password, what a record may hold, how two
-// become one, and the page's calls to the server. No dependencies beyond the game's own lists.
+// Shared by the page, the server and the tests: the rules for an email, a name and a password, what a record may hold,
+// how two become one, and the page's calls to the server. No dependencies beyond the game's own lists.
 import { isDate } from './engine.mjs';
 import { FAULTS, GHOSTS } from './match.mjs';
 
-// ============================================================ names and passwords
+// ============================================================ emails, names and passwords
 
-export const NAME_MIN = 3, NAME_MAX = 20, PASS_MIN = 8, PASS_MAX = 200;
+export const NAME_MIN = 3, NAME_MAX = 20, PASS_MIN = 8, PASS_MAX = 200, EMAIL_MAX = 254;
 // Names that would read as the site speaking.
 const RESERVED = ['admin', 'administrator', 'mod', 'moderator', 'support', 'help', 'staff', 'system', 'official', 'root',
   'guest', 'ghost', 'null', 'undefined', 'anonymous', '7tics', 'seventics', 'sventics', 'voldesk', 'svenn'];
@@ -25,6 +25,20 @@ const COMMON = ['password', 'password1', 'password12', 'password123', 'passw0rd'
 
 // Two names are the same player when these are equal: capitals do not tell names apart.
 export const nameKey = (name) => String(name ?? '').trim().toLowerCase();
+// The same for two emails. (An address may tell capitals apart before the @; no mailbox a person signs up with does.)
+export const emailKey = (email) => String(email ?? '').trim().toLowerCase();
+// What is wrong with an email, or null. Only its shape: whether it is anyone's shows when a reset is mailed to it.
+export function emailProblem(email) {
+  const e = String(email ?? '').trim();
+  if (!e) return 'empty';
+  if (e.length > EMAIL_MAX) return 'long';
+  const at = e.lastIndexOf('@'), box = e.slice(0, at), host = e.slice(at + 1);
+  if (at < 1 || box.length > 64 || !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(box) || box.startsWith('.') || box.endsWith('.') || box.includes('..')) return 'shape';
+  if (!/^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59})$/.test(host)) return 'shape';
+  return null;
+}
+// What a player logs in with is their email when it has an @ (a name never does), and their name otherwise.
+export const isEmail = (id) => String(id ?? '').includes('@');
 // What is wrong with a name, or null.
 export function nameProblem(name) {
   const n = String(name ?? '').trim();
@@ -38,12 +52,13 @@ export function nameProblem(name) {
 // A password as it is checked: the same characters however the keyboard made them.
 export const normPassword = (password) => String(password ?? '').normalize('NFKC');
 // What is wrong with a new password, or null.
-export function passwordProblem(password, name = '') {
-  const p = normPassword(password), chars = [...p];
+export function passwordProblem(password, name = '', email = '') {
+  const p = normPassword(password), chars = [...p], low = p.toLowerCase();
   if (chars.length < PASS_MIN) return 'short';
   if (chars.length > PASS_MAX) return 'long';
-  if (name && p.toLowerCase() === nameKey(name)) return 'name';
-  if (COMMON.includes(p.toLowerCase()) || new Set(chars).size < 3) return 'common';
+  if (name && low === nameKey(name)) return 'name';
+  if (email && (low === emailKey(email) || low === emailKey(email).split('@')[0])) return 'name';
+  if (COMMON.includes(low) || new Set(chars).size < 3) return 'common';
   return null;
 }
 
@@ -152,7 +167,9 @@ export function adopt(state, record) {
 export class AccountError extends Error {
   constructor(what, status = 0) {
     super(what);
-    this.what = what;   // 'offline', 'off', 'busy', 'signed_out', 'taken', 'no_match', 'name', 'password', 'failed'
+    // 'offline', 'off', 'busy', 'signed_out', 'taken', 'email_taken', 'no_match', 'name', 'email', 'password',
+    // 'no_mail' (the site cannot send mail), 'expired' (a reset link that was used or is too old), 'failed'
+    this.what = what;
     this.status = status;
   }
 }
@@ -172,27 +189,37 @@ async function call(path, { method = 'GET', body, fetch = globalThis.fetch, base
     j = await r.json();
   } catch {}
   if (r.ok && j) return j;
-  const known = ['off', 'busy', 'signed_out', 'taken', 'no_match', 'name', 'password'];
+  const known = ['off', 'busy', 'signed_out', 'taken', 'email_taken', 'no_match', 'name', 'email', 'password', 'no_mail', 'expired'];
   const e = new AccountError(known.includes(j?.error) ? j.error : r.status === 429 ? 'busy' : r.status === 401 ? 'signed_out' : 'failed', r.status);
-  e.why = j?.why ?? null;   // which rule a name or password broke
+  e.why = j?.why ?? null;   // which rule a name, an email or a password broke
   throw e;
 }
 
-// { on, user }: whether the site keeps accounts at all, and who is logged in here ({ name }) or null.
+// { on, mail, user }: whether the site keeps accounts at all, whether it can mail a password reset, and who is logged
+// in here ({ name, email }) or null.
 export async function me(opts) {
   try {
     const j = await call('', opts);
-    return { on: j.on === true, user: j.user ?? null };
+    return { on: j.on === true, mail: j.mail === true, user: j.user ?? null };
   } catch (e) {
     if (e.what === 'offline') throw e;
-    return { on: false, user: null };
+    return { on: false, mail: false, user: null };
   }
 }
-export const signUp = async (name, password, opts) => (await call('/signup', { ...opts, method: 'POST', body: { name, password } })).user;
-export const logIn = async (name, password, opts) => (await call('/login', { ...opts, method: 'POST', body: { name, password } })).user;
-export const logOut = async (opts) => call('/logout', { ...opts, method: 'POST', body: {} });
-export const changePassword = async (password, next, opts) => call('/password', { ...opts, method: 'POST', body: { password, next } });
-export const deleteAccount = async (password, opts) => call('/delete', { ...opts, method: 'POST', body: { password } });
+const post = (path, body, opts) => call(path, { ...opts, method: 'POST', body });
+export const signUp = async (email, name, password, opts) => (await post('/signup', { email, name, password }, opts)).user;
+// `id`: the player's name or their email.
+export const logIn = async (id, password, opts) => (await post('/login', { id, password }, opts)).user;
+export const logOut = async (opts) => post('/logout', {}, opts);
+export const changePassword = async (password, next, opts) => post('/password', { password, next }, opts);
+export const changeEmail = async (password, email, opts) => (await post('/email', { password, email }, opts)).user;
+// Asks for a reset link by mail. The answer is the same whether or not the email has an account.
+export const forgot = async (email, opts) => post('/forgot', { email }, opts);
+// Whose password a reset link is for ({ name }), while the link still works.
+export const resetCheck = async (token, opts) => post('/reset/check', { token }, opts);
+// Sets the new password and logs this browser in.
+export const reset = async (token, password, opts) => (await post('/reset', { token, password }, opts)).user;
+export const deleteAccount = async (password, opts) => post('/delete', { password }, opts);
 
 // Brings this device's record and the account's together and leaves the result in both. `record`: this device's,
 // cleaned. Returns { record, rev, sent }: the merged record, the server's count of changes, whether anything was sent.

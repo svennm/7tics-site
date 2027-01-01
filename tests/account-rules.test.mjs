@@ -18,11 +18,30 @@ test('a name is 3 to 20 letters, digits, - or _, and not one the site would spea
   assert.equal(A.nameKey(' Sam '), 'sam');
 });
 
-test('a password is 8 characters or more, and not the name or one anyone would guess first', () => {
+test('an email has the shape of one, and capitals do not tell two apart', () => {
+  for (const ok of ['a@b.co', 'Sam.Smith+7tics@mail.example.com', 'x_y-z@sub.domain.io', "o'brien@ex.ie", '  padded@mail.example  ', 'sam@xn--e1afmkfd.xn--p1ai', `${'x'.repeat(64)}@b.co`]) {
+    assert.equal(A.emailProblem(ok), null, ok);
+  }
+  for (const none of ['', '   ', null, undefined]) assert.equal(A.emailProblem(none), 'empty');
+  assert.equal(A.emailProblem(`a@${'b'.repeat(250)}.co`), 'long');
+  for (const bad of ['sam', 'a@b', '@b.co', 'a@@b.co', 'a b@c.co', 'a@b..co', '.a@b.co', 'a.@b.co', 'a..b@c.co', 'a@-b.co', 'a@b.c', 'a@b.c0m', `${'x'.repeat(65)}@b.co`,
+    'a@b.co,c@d.co', '<a@b.co>', 'Sam <a@b.co>', 'a@b.co\nBcc: x@y.z', 'a@b.co\r\nx', 'a@[127.0.0.1]', 'ä@b.co']) {
+    assert.equal(A.emailProblem(bad), 'shape', JSON.stringify(bad));
+  }
+  assert.equal(A.emailKey('  Sam.Smith@Mail.Example '), 'sam.smith@mail.example');
+  assert.equal(A.emailKey('a@b.co\r\n'), 'a@b.co', 'what is around it is not part of it');
+  assert.deepEqual([A.isEmail('sam@mail.example'), A.isEmail('sam'), A.isEmail('')], [true, false, false]);
+  assert.equal(A.nameProblem('sam@mail.example'), 'chars', 'so a name is never taken for an email');
+});
+
+test('a password is 8 characters or more, and not the name, the email or one anyone would guess first', () => {
   for (const ok of ['correct horse', 'Tr1cky-pass', 'ünïcödé-pass', 'x'.repeat(198) + 'yz']) assert.equal(A.passwordProblem(ok, 'sam'), null, ok);
   assert.equal(A.passwordProblem('short1!', 'sam'), 'short');
   assert.equal(A.passwordProblem('x'.repeat(201) + 'yz', 'sam'), 'long');
   assert.equal(A.passwordProblem('Samantha', 'samantha'), 'name');
+  assert.equal(A.passwordProblem('Sam.Smith@mail.example', 'sam', 'sam.smith@Mail.example'), 'name', 'the email');
+  assert.equal(A.passwordProblem('Sam.Smith', 'sam', 'sam.smith@mail.example'), 'name', 'the part before the @');
+  assert.equal(A.passwordProblem('sam.smith@mail.example', 'sam', 'other@mail.example'), null);
   for (const bad of ['password', 'PASSWORD', '12345678', 'qwertyuiop', 'aaaaaaaa', 'abababab']) assert.equal(A.passwordProblem(bad, 'sam'), 'common', bad);
   assert.equal(A.normPassword('ｐａｓｓ'), 'pass', 'the same characters however they were typed');
 });
@@ -207,13 +226,20 @@ test('the page is told plainly what went wrong', async () => {
   await assert.rejects(A.sync(A.empty(), { fetch: s.fetch }), (e) => e instanceof A.AccountError && e.what === 'signed_out');
   await assert.rejects(A.sync(A.empty(), { fetch: async () => { throw new TypeError('network'); } }), (e) => e.what === 'offline');
   const says = (status, body) => ({ fetch: async () => ({ ok: status < 300, status, json: async () => body }) });
-  await assert.rejects(A.signUp('sam', 'a good password', says(409, { error: 'taken' })), (e) => e.what === 'taken');
-  await assert.rejects(A.signUp('sam', 'short', says(400, { error: 'password', why: 'short' })), (e) => e.what === 'password' && e.why === 'short');
+  await assert.rejects(A.signUp('sam@mail.example', 'sam', 'a good password', says(409, { error: 'taken' })), (e) => e.what === 'taken');
+  await assert.rejects(A.signUp('sam@mail.example', 'sam', 'a good password', says(409, { error: 'email_taken' })), (e) => e.what === 'email_taken');
+  await assert.rejects(A.signUp('sam', 'sam', 'a good password', says(400, { error: 'email', why: 'shape' })), (e) => e.what === 'email' && e.why === 'shape');
+  await assert.rejects(A.signUp('sam@mail.example', 'sam', 'short', says(400, { error: 'password', why: 'short' })), (e) => e.what === 'password' && e.why === 'short');
+  await assert.rejects(A.forgot('sam@mail.example', says(503, { error: 'no_mail' })), (e) => e.what === 'no_mail');
+  await assert.rejects(A.reset('t'.repeat(43), 'a good password', says(410, { error: 'expired' })), (e) => e.what === 'expired');
+  await assert.rejects(A.resetCheck('t'.repeat(43), says(410, { error: 'expired' })), (e) => e.what === 'expired');
   await assert.rejects(A.logIn('sam', 'wrong password', says(401, { error: 'no_match' })), (e) => e.what === 'no_match');
   await assert.rejects(A.logIn('sam', 'wrong password', says(429, { error: 'busy' })), (e) => e.what === 'busy');
   await assert.rejects(A.logIn('sam', 'x', says(502, null)), (e) => e.what === 'failed');
-  assert.deepEqual(await A.me(says(200, { on: true, user: { name: 'Sam' } })), { on: true, user: { name: 'Sam' } });
-  assert.deepEqual(await A.me(says(200, { on: false })), { on: false, user: null });
-  assert.deepEqual(await A.me(says(404, null)), { on: false, user: null }, 'a server without accounts is a site without them');
+  const sam = { name: 'Sam', email: 'sam@mail.example' };
+  assert.deepEqual(await A.me(says(200, { on: true, mail: true, user: sam })), { on: true, mail: true, user: sam });
+  assert.deepEqual(await A.me(says(200, { on: true, user: null })), { on: true, mail: false, user: null }, 'no word about mail: no mail');
+  assert.deepEqual(await A.me(says(200, { on: false })), { on: false, mail: false, user: null });
+  assert.deepEqual(await A.me(says(404, null)), { on: false, mail: false, user: null }, 'a server without accounts is a site without them');
   assert.deepEqual(await A.logIn('sam', 'a good password', says(200, { user: { name: 'Sam' } })), { name: 'Sam' });
 });

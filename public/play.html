@@ -23,7 +23,7 @@ try {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="/assets/play/play.css?v=20270101c">
+<link rel="stylesheet" href="/assets/play/play.css?v=20270101d">
 </head>
 <body>
 
@@ -294,34 +294,82 @@ try {
   <p>Scores are in R, with no fees and no slippage. A stop fills at the stop, or at the candle's open when price jumped past it. When one candle touches both your stop and your target, the stop counts. An order that waits for the price is taken off after 24 candles, and a round that never traded is not rated. <span id="sheet-kept">Your record and your rating live in this browser only.</span> It is a game, not advice.</p>
 </dialog>
 
-<dialog class="sheet acct" id="acct" aria-labelledby="acct-title">
+<dialog class="sheet acct" id="acct" aria-label="Your account">
   <form method="dialog"><button class="icon close" aria-label="Close">×</button></form>
 
   <div id="acct-guest">
     <h2 id="acct-title">keep your rating</h2>
-    <p>Play as a guest for as long as you like. An account keeps your rounds, your rating and your streak, and has them ready on every device you log in on.</p>
+    <p id="acct-lead">Play as a guest for as long as you like. An account keeps your rounds, your rating and your streak, and has them ready on every device you log in on.</p>
     <div class="tabs" role="tablist" aria-label="Sign up or log in">
       <button type="button" role="tab" id="tab-signup" aria-selected="true" aria-controls="acct-form">sign up</button>
       <button type="button" role="tab" id="tab-login" aria-selected="false" aria-controls="acct-form">log in</button>
     </div>
     <form id="acct-form" novalidate>
-      <label for="acct-name">username</label>
-      <input id="acct-name" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">
-      <label for="acct-pass">password</label>
-      <div class="passrow">
-        <input id="acct-pass" name="password" type="password" autocomplete="new-password" maxlength="200">
-        <button type="button" class="linkbtn" id="acct-show" aria-pressed="false">show</button>
+      <div class="field" id="f-email">
+        <label for="acct-email">email</label>
+        <input id="acct-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254">
+      </div>
+      <div class="field">
+        <label for="acct-name" id="l-name">username</label>
+        <input id="acct-name" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">
+      </div>
+      <div class="field">
+        <label for="acct-pass">password</label>
+        <div class="passrow">
+          <input id="acct-pass" name="password" type="password" autocomplete="new-password" maxlength="200">
+          <button type="button" class="linkbtn" id="acct-show" aria-pressed="false">show</button>
+        </div>
       </div>
       <p class="err" id="acct-err" role="alert"></p>
-      <button class="btn3d gold" id="acct-go" type="submit">make my account</button>
+      <button class="btn3d gold" id="acct-go" type="submit">sign up</button>
+      <button type="button" class="linkbtn forgot" id="acct-forgot" hidden>forgot your password?</button>
     </form>
     <p class="note" id="acct-note"></p>
   </div>
 
+  <div id="acct-lost" hidden>
+    <h2>reset your password</h2>
+    <p id="fg-lead">Type the email of your account. A link to choose a new password is mailed to it.</p>
+    <form id="fg-form" novalidate>
+      <div class="field">
+        <label for="fg-email">email</label>
+        <input id="fg-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254">
+      </div>
+      <p class="err" id="fg-err" role="alert"></p>
+      <button class="btn3d gold" type="submit">email me a link</button>
+    </form>
+    <p class="sent" id="fg-sent" role="status" hidden>If an account uses that email, a link is on its way to it. It works once, for one hour. Look in spam too.</p>
+    <p class="note"><button type="button" class="linkbtn" id="fg-back">back to log in</button></p>
+  </div>
+
+  <div id="acct-new" hidden>
+    <h2>choose a new password</h2>
+    <div id="rs-live">
+      <p id="rs-lead">Saving it logs you in here and logs every other device out.</p>
+      <form id="rs-form" novalidate>
+        <input id="rs-name" name="username" type="text" autocomplete="username" readonly hidden>
+        <div class="field">
+          <label for="rs-pass">new password</label>
+          <div class="passrow">
+            <input id="rs-pass" name="password" type="password" autocomplete="new-password" maxlength="200">
+            <button type="button" class="linkbtn" id="rs-show" aria-pressed="false">show</button>
+          </div>
+        </div>
+        <p class="err" id="rs-err" role="alert"></p>
+        <button class="btn3d gold" type="submit">save and log in</button>
+      </form>
+    </div>
+    <div id="rs-dead" hidden>
+      <p>That link has been used, or is more than an hour old.</p>
+      <button class="btn3d gold" id="rs-again" type="button">send me a new link</button>
+    </div>
+  </div>
+
   <div id="acct-user" hidden>
     <h2>you're <span id="acct-who"></span></h2>
+    <p class="mail">email: <b id="acct-mail"></b></p>
     <p id="acct-state" role="status"></p>
-    <p>Log in with this name on any device and your rounds, rating and streak are there.</p>
+    <p>Log in with your username or your email on any device and your rounds, rating and streak are there.</p>
     <p class="err" id="user-err" role="alert"></p>
     <button class="btn3d violet" id="acct-out" type="button">log out</button>
     <details id="acct-pw">
@@ -335,22 +383,33 @@ try {
         <button class="btn3d ghost small" type="submit">change it</button>
       </form>
     </details>
+    <details id="acct-em">
+      <summary>change my email</summary>
+      <form id="em-form" novalidate>
+        <label for="em-new">new email</label>
+        <input id="em-new" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254">
+        <label for="em-pass">your password</label>
+        <input id="em-pass" type="password" autocomplete="current-password" maxlength="200">
+        <p class="err" id="em-err" role="alert"></p>
+        <button class="btn3d ghost small" type="submit">change it</button>
+      </form>
+    </details>
     <details id="acct-del">
       <summary>delete my account</summary>
       <form id="del-form" novalidate>
-        <p>This removes your name, your password and your record from 7tics for good. The rounds already in this browser stay here, as a guest's.</p>
+        <p>This removes your email, your name, your password and your record from 7tics for good. The rounds already in this browser stay here, as a guest's.</p>
         <label for="del-pass">your password, to be sure</label>
         <input id="del-pass" type="password" autocomplete="current-password" maxlength="200">
         <p class="err" id="del-err" role="alert"></p>
         <button class="btn3d pink small" type="submit">delete it for good</button>
       </form>
     </details>
-    <p class="note">Your account is your username, your password as a one-way hash, and your finished rounds. Nothing else is kept with it: no email, which also means a forgotten password cannot be reset.</p>
+    <p class="note">Your account is your email, your username, your password as a one-way hash, and your finished rounds. The email is how a forgotten password is reset.</p>
   </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p class="noscript">The daily needs JavaScript to draw its charts.</p></noscript>
-<script type="module" src="/assets/play/app.mjs?v=20270101c"></script>
+<script type="module" src="/assets/play/app.mjs?v=20270101d"></script>
 </body>
 </html>

@@ -102,13 +102,17 @@ function show(view) {
 
 // ============================================================ the account
 
-// Anyone plays as a guest, with the record in this browser. A player who signs up or logs in has the finished rounds
-// kept on the server too, and they are brought together with this browser's whenever the page opens, a round ends or
-// the player comes back to the tab. S.store.owner says whose rounds this browser holds: a name, or null for a guest's.
+// Anyone plays as a guest, with the record in this browser. A player who signs up (email, username, password) or logs
+// in has the finished rounds kept on the server too, and they are brought together with this browser's whenever the
+// page opens, a round ends or the player comes back to the tab. S.store.owner says whose rounds this browser holds:
+// a name, or null for a guest's.
 const acct = {
   known: false,    // the server has said whether it keeps accounts, and who is logged in here
   on: false,       // it keeps them
-  user: null,      // { name }, logged in here
+  mail: false,     // it can mail a link that resets a forgotten password
+  user: null,      // { name, email }, logged in here
+  view: 'form',    // what the sheet shows a player who is not logged in: form (sign up, log in), lost, new
+  token: null,     // from a reset link this page was opened with
   claim: null,     // a name this browser's record is about to become, once no round is being played
   fresh: null,     // { name, record }: the account's record, to be taken in once no round is being played
   state: '',       // saved, saving, waiting (not saved yet: the server could not be reached)
@@ -118,14 +122,19 @@ const acct = {
 const sameName = (a, b) => !!a && !!b && A.nameKey(a) === A.nameKey(b);
 const midRound = () => S.screen === 'round' && S.view !== 'result';
 
+const EMAIL_WORDS = { empty: 'Type your email.', long: 'That email is too long.', shape: "That doesn't look like an email address." };
 const NAME_WORDS = { short: `A name is at least ${A.NAME_MIN} characters.`, long: `A name is at most ${A.NAME_MAX} characters.`, chars: 'Letters, digits, - and _ only.', reserved: "That name isn't available." };
-const PASS_WORDS = { short: `A password is at least ${A.PASS_MIN} characters.`, long: 'That password is too long.', name: "Your password can't be your name.", common: 'That password is too easy to guess.' };
+const PASS_WORDS = { short: `A password is at least ${A.PASS_MIN} characters.`, long: 'That password is too long.', name: "Your password can't be your name or your email.", common: 'That password is too easy to guess.' };
 function errorWords(e) {
   const w = e?.what;
   if (w === 'name') return NAME_WORDS[e.why] ?? NAME_WORDS.chars;
   if (w === 'password') return PASS_WORDS[e.why] ?? PASS_WORDS.short;
+  if (w === 'email') return EMAIL_WORDS[e.why] ?? EMAIL_WORDS.shape;
   if (w === 'taken') return 'That name is taken.';
-  if (w === 'no_match') return "That name and password don't match.";
+  if (w === 'email_taken') return 'That email already has an account. Log in with it instead.';
+  if (w === 'no_match') return "That login and password don't match.";
+  if (w === 'no_mail') return "Resetting by email isn't switched on yet.";
+  if (w === 'expired') return 'That link has been used, or is more than an hour old.';
   if (w === 'busy') return 'Too many tries. Wait a few minutes.';
   if (w === 'offline') return "Can't reach 7tics. Check your connection.";
   if (w === 'signed_out') return 'You are logged out here. Log in again.';
@@ -155,10 +164,13 @@ function renderAccount() {
   top.classList.toggle('ghost', inn);
   const kept = inn ? 'Your record and your rating are kept with your account, and in this browser.' : acct.on ? 'Your record and your rating are kept in this browser only, unless you make an account.' : null;
   if (kept) $('fine-kept').textContent = $('sheet-kept').textContent = kept;
-  $('acct-guest').hidden = inn;
-  $('acct-user').hidden = !inn;
+  const view = acct.view === 'new' ? 'new' : inn ? 'user' : acct.view;
+  for (const [id, is] of [['acct-guest', 'form'], ['acct-lost', 'lost'], ['acct-new', 'new'], ['acct-user', 'user']]) $(id).hidden = view !== is;
+  $('acct-forgot').hidden = acct.tab !== 'login' || !acct.mail;
   if (inn) {
     $('acct-who').textContent = acct.user.name;
+    $('acct-mail').textContent = acct.user.email ?? 'none yet';
+    $('acct-em').querySelector('summary').textContent = acct.user.email ? 'change my email' : 'add my email';
     const n = A.finished(A.carried(S.store));
     $('acct-state').textContent = acct.state === 'waiting' ? "Your latest rounds aren't saved to your account yet. They will be, once 7tics can be reached." : `${n} round${n === 1 ? '' : 's'} saved to your account.`;
   }
@@ -234,9 +246,11 @@ async function initAccount() {
   }
   acct.known = true;
   acct.on = me.on;
+  acct.mail = me.on && me.mail;
   acct.user = me.on ? me.user : null;
   if (acct.user) acct.claim = acct.user.name;
   settle();
+  if (acct.token && acct.on) openReset();
 }
 function wake() {
   if (document.visibilityState !== 'visible') return;
@@ -245,51 +259,140 @@ function wake() {
 }
 
 function openAccount(tab) {
+  if (acct.view !== 'new' || tab) acct.view = 'form';
   if (tab) setTab(tab);
-  for (const id of ['acct-err', 'user-err', 'pw-err', 'del-err']) $(id).textContent = '';
-  $('acct-pw').open = $('acct-del').open = false;
+  for (const id of ['acct-err', 'user-err', 'pw-err', 'em-err', 'del-err', 'fg-err']) $(id).textContent = '';
+  $('acct-pw').open = $('acct-em').open = $('acct-del').open = false;
   renderAccount();
-  $('acct').showModal();
-  if (!acct.user) $('acct-name').focus();
+  if (!$('acct').open) $('acct').showModal();
+  if (acct.view === 'new') $('rs-pass').focus();
+  else if (!acct.user) $(acct.tab === 'signup' ? 'acct-email' : 'acct-name').focus();
 }
 function setTab(tab) {
   acct.tab = tab;
-  const fresh = tab === 'signup';
+  const fresh = tab === 'signup', name = $('acct-name');
   $('tab-signup').setAttribute('aria-selected', String(fresh));
   $('tab-login').setAttribute('aria-selected', String(!fresh));
+  $('f-email').hidden = $('acct-lead').hidden = !fresh;
+  $('l-name').textContent = fresh ? 'username' : 'username or email';
+  name.maxLength = fresh ? A.NAME_MAX : A.EMAIL_MAX;
+  if (fresh && name.value.includes('@')) name.value = '';
   $('acct-pass').autocomplete = fresh ? 'new-password' : 'current-password';
-  $('acct-go').textContent = fresh ? 'make my account' : 'log in';
+  $('acct-go').textContent = fresh ? 'sign up' : 'log in';
   $('acct-title').textContent = fresh ? 'keep your rating' : 'welcome back';
   $('acct-err').textContent = '';
+  $('acct-forgot').hidden = fresh || !acct.mail;
   $('acct-note').textContent = fresh
-    ? "Just a username and a password. No email, which also means a forgotten password can't be reset: keep it somewhere safe. The rounds you've played here as a guest come with you."
+    ? "Your email is how you reset a forgotten password. Your username is the name on your rating. The rounds you've played here as a guest come with you."
     : 'Rounds played in this browser as a guest are added to your record. Where a chart was played twice, the earlier play stands.';
 }
 const busy = (form, on) => form.querySelectorAll('button, input').forEach((el) => (el.disabled = on));
+function showHide(input, btn) {
+  const on = input.type === 'password';
+  input.type = on ? 'text' : 'password';
+  btn.textContent = on ? 'hide' : 'show';
+  btn.setAttribute('aria-pressed', String(on));
+}
+// This browser is now `user`'s: logged in by signing up, logging in or a reset link.
+function entered(user, words, fresh = false) {
+  acct.known = acct.on = true;
+  acct.user = user;
+  acct.claim = user.name;
+  acct.state = 'saving';
+  acct.view = 'form';
+  acct.token = null;
+  $('acct').close();
+  toast(words);
+  if (!fresh && S.screen === 'summary') openDay(S.today);   // the day on the screen may not be this player's
+  else settle();
+}
 
 async function submitAccount(ev) {
   ev.preventDefault();
   const form = $('acct-form'), err = $('acct-err'), fresh = acct.tab === 'signup';
-  const name = $('acct-name').value.trim(), pass = $('acct-pass').value;
+  const email = $('acct-email').value.trim(), name = $('acct-name').value.trim(), pass = $('acct-pass').value;
   err.textContent = '';
   if (fresh) {
-    const bad = A.nameProblem(name), weak = bad ? null : A.passwordProblem(pass, name);
-    if (bad || weak) return void (err.textContent = bad ? NAME_WORDS[bad] : PASS_WORDS[weak]);
-  } else if (!name || !pass) return void (err.textContent = 'Type your name and your password.');
+    const off = A.emailProblem(email), bad = off ? null : A.nameProblem(name), weak = off || bad ? null : A.passwordProblem(pass, name, email);
+    if (off || bad || weak) return void (err.textContent = off ? EMAIL_WORDS[off] : bad ? NAME_WORDS[bad] : PASS_WORDS[weak]);
+  } else if (!name || !pass) return void (err.textContent = 'Type your username or email, and your password.');
   busy(form, true);
   try {
-    const user = fresh ? await A.signUp(name, pass) : await A.logIn(name, pass);
-    acct.known = acct.on = true;
-    acct.user = user;
-    acct.claim = user.name;
-    acct.state = 'saving';
+    const user = fresh ? await A.signUp(email, name, pass) : await A.logIn(name, pass);
     $('acct-pass').value = '';
-    $('acct').close();
-    toast(fresh ? `you're in, ${user.name}` : `welcome back, ${user.name}`);
-    if (!fresh && S.screen === 'summary') openDay(S.today);   // the day on the screen may not be this player's
-    else settle();
+    entered(user, fresh ? `you're in, ${user.name}` : `welcome back, ${user.name}`, fresh);
   } catch (e) {
     err.textContent = errorWords(e);
+  }
+  busy(form, false);
+}
+
+// A forgotten password: a link is mailed, and the page it opens asks for a new one.
+function openLost() {
+  const typed = $('acct-name').value.trim();
+  acct.view = 'lost';
+  $('fg-email').value = A.isEmail(typed) ? typed : '';
+  $('fg-err').textContent = '';
+  $('fg-sent').hidden = true;
+  $('fg-form').hidden = $('fg-lead').hidden = false;
+  renderAccount();
+  if (!$('acct').open) $('acct').showModal();
+  $('fg-email').focus();
+}
+async function submitLost(ev) {
+  ev.preventDefault();
+  const form = $('fg-form'), err = $('fg-err'), email = $('fg-email').value.trim();
+  const off = A.emailProblem(email);
+  err.textContent = off ? EMAIL_WORDS[off] : '';
+  if (off) return;
+  busy(form, true);
+  try {
+    await A.forgot(email);
+    form.hidden = $('fg-lead').hidden = true;
+    $('fg-sent').hidden = false;
+  } catch (e) {
+    err.textContent = errorWords(e);
+  }
+  busy(form, false);
+}
+// The page was opened with a reset link: ask for the new password, or say that the link no longer works.
+async function openReset() {
+  acct.view = 'new';
+  $('rs-live').hidden = false;
+  $('rs-dead').hidden = true;
+  $('rs-err').textContent = '';
+  $('rs-pass').value = '';
+  openAccount();
+  try {
+    const { name } = await A.resetCheck(acct.token);
+    $('rs-name').value = name;
+    $('rs-lead').textContent = `A new password for ${name}. Saving it logs you in here and logs every other device out.`;
+  } catch (e) {
+    if (e.what === 'expired') deadLink();
+    else $('rs-err').textContent = errorWords(e);
+  }
+}
+function deadLink() {
+  acct.token = null;
+  $('rs-live').hidden = true;
+  $('rs-dead').hidden = false;
+  $('rs-again').hidden = !acct.mail;
+}
+async function submitReset(ev) {
+  ev.preventDefault();
+  const form = $('rs-form'), err = $('rs-err'), pass = $('rs-pass').value;
+  const weak = A.passwordProblem(pass, $('rs-name').value);
+  err.textContent = weak ? PASS_WORDS[weak] : '';
+  if (weak) return;
+  busy(form, true);
+  try {
+    if (acct.user && !acct.claim) await A.sync(A.carried(S.store)).catch(() => {});   // whoever was logged in here keeps their rounds
+    const user = await A.reset(acct.token, pass);
+    $('rs-pass').value = '';
+    entered(user, `new password saved, ${user.name}`);
+  } catch (e) {
+    if (e.what === 'expired') deadLink();
+    else err.textContent = errorWords(e);
   }
   busy(form, false);
 }
@@ -337,6 +440,25 @@ async function changePassword(ev) {
   }
   busy(form, false);
 }
+async function changeEmail(ev) {
+  ev.preventDefault();
+  const form = $('em-form'), err = $('em-err'), email = $('em-new').value.trim(), pass = $('em-pass').value;
+  err.className = 'err';
+  const off = A.emailProblem(email);
+  if (off || !pass) return void (err.textContent = off ? EMAIL_WORDS[off] : 'Type your password.');
+  busy(form, true);
+  try {
+    const user = await A.changeEmail(pass, email);
+    if (acct.user) acct.user.email = user.email;
+    $('em-new').value = $('em-pass').value = '';
+    renderAccount();
+    err.className = 'err ok';
+    err.textContent = 'Changed.';
+  } catch (e) {
+    err.textContent = e.what === 'no_match' ? "That's not your password." : e.what === 'email_taken' ? 'Another account uses that email.' : errorWords(e);
+  }
+  busy(form, false);
+}
 async function deleteAccount(ev) {
   ev.preventDefault();
   const form = $('del-form'), err = $('del-err'), pass = $('del-pass').value;
@@ -367,13 +489,18 @@ function wireAccount() {
   $('top-acct').addEventListener('click', () => openAccount(acct.user ? undefined : S.store.owner ? 'login' : 'signup'));
   $('tab-signup').addEventListener('click', () => setTab('signup'));
   $('tab-login').addEventListener('click', () => setTab('login'));
-  $('acct-show').addEventListener('click', () => {
-    const input = $('acct-pass'), on = input.type === 'password';
-    input.type = on ? 'text' : 'password';
-    $('acct-show').textContent = on ? 'hide' : 'show';
-    $('acct-show').setAttribute('aria-pressed', String(on));
-  });
+  $('acct-show').addEventListener('click', () => showHide($('acct-pass'), $('acct-show')));
+  $('rs-show').addEventListener('click', () => showHide($('rs-pass'), $('rs-show')));
   $('acct-form').addEventListener('submit', submitAccount);
+  $('acct-forgot').addEventListener('click', openLost);
+  $('fg-form').addEventListener('submit', submitLost);
+  $('fg-back').addEventListener('click', () => openAccount('login'));
+  $('rs-form').addEventListener('submit', submitReset);
+  $('rs-again').addEventListener('click', openLost);
+  $('em-form').addEventListener('submit', changeEmail);
+  sheet.addEventListener('close', () => {
+    if (acct.view !== 'form') acct.view = 'form', renderAccount();
+  });
   $('acct-out').addEventListener('click', logOut);
   $('pw-form').addEventListener('submit', changePassword);
   $('del-form').addEventListener('submit', deleteAccount);
@@ -383,6 +510,18 @@ function wireAccount() {
   document.addEventListener('visibilitychange', wake);
   addEventListener('online', wake);
   setTab('signup');
+  // A reset link: the token is after the #, where only this page sees it, and leaves the address bar at once.
+  const takeLink = () => {
+    const link = /^#reset=([A-Za-z0-9_-]{40,64})$/.exec(location.hash);
+    if (!link) return false;
+    acct.token = link[1];
+    history.replaceState(null, '', location.pathname + location.search);
+    return true;
+  };
+  takeLink();
+  addEventListener('hashchange', () => {   // the link opened in a tab that already had the page
+    if (takeLink() && acct.known && acct.on) openReset();
+  });
 }
 
 // ============================================================ the lobby
