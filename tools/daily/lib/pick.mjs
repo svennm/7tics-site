@@ -1,4 +1,4 @@
-// pick.mjs — which charts a year of the daily is played on, and their disguise. The rule is voldesk's practice match's:
+// pick.mjs — which charts a year of the daily is played on, and their disguise. The rule is the practice match's:
 // a start is chosen by a seeded rule that reads only the candles before it (their kind: calm, normal or fast; rising,
 // falling or going nowhere), never what came after. A coin says which way up it is shown. The price is rescaled so the
 // last close before the start is a number between 40 and 400 that says nothing, volume is against the usual of the
@@ -10,7 +10,7 @@ import { Rng } from './rng.mjs';
 
 export const GRID = 24;               // starts are looked at this many candles apart
 export const LISTING_DAYS = 7;        // a market's first week is left out: thin and wild
-export const RULE = 2;                // the version of this rule, written to the manifest
+export const RULE = 3;                // the version of this rule, written to the manifest
 // How much of a market's own history a timeframe may take. The longest is picked first and a 4h round is 26 days of
 // candles, so without this a young market would be spent on a handful of 4h rounds. 15m takes what is left.
 export const SHARE = { '4h': 0.6, '1h': 0.25 };
@@ -41,10 +41,13 @@ const round3 = (x) => Math.round(x * 1000) / 1000;
 const round2 = (x) => Math.round(x * 100) / 100;
 const iso = (ms) => new Date(ms).toISOString().slice(0, 16) + 'Z';
 
-// The round as it is sent: nothing in `bars` names the market, the date or the price.
+// The round as it is sent: nothing in `bars` names the market, the date or the price. With it go the three candle
+// counts after which the round stops and asks (early, in the middle, late, as in the practice match), and a number from
+// 0 to 5 that settles which ghost runs beside the player: both from the seed, neither from what the chart did.
 export function disguise(c, flip, rng, names, lore) {
   const rows = c.stretch.slice(c.at - HIST, c.at + PLAY);
   const base = rows[HIST - 1].c, level = 40 * 10 ** rng.unit();
+  const pauses = [6 + rng.below(5), 20 + rng.below(10), 46 + rng.below(16)], pick = rng.below(6);
   const px = (p) => round3(flip ? (level * base) / p : (level * p) / base);
   const vols = rows.slice(0, HIST).map((r) => r.v).sort((a, b) => a - b);
   const usual = vols[Math.floor(vols.length / 2)];
@@ -55,7 +58,7 @@ export function disguise(c, flip, rng, names, lore) {
   const truth = { coin: c.coin, name: names[c.coin] ?? c.coin, kind, from: iso(from), to: iso(to), flip };
   const note = lore.find((e) => (e.kind ?? 'crypto') === kind && Date.parse(`${e.from}T00:00:00Z`) < to && Date.parse(`${e.to}T00:00:00Z`) + 86400000 > from);
   if (note) truth.note = note.text;
-  return { tf: c.tf, hist: HIST, bars, truth };
+  return { tf: c.tf, hist: HIST, pauses, pick, bars, truth };
 }
 
 // The markets in the order they are tried for a round: drawn one at a time, each with a chance in proportion to its

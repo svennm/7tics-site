@@ -15,7 +15,7 @@ import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { HIST, PLAY, botResult } from '../../public/assets/play/engine.mjs';
+import { HIST, PLAY } from '../../public/assets/play/engine.mjs';
 import { MIN15, parseKlines, join as joinBars, stretches, weekend } from './lib/klines.mjs';
 import { LORE, NAMES } from './lib/lore.mjs';
 import { RULE, TFS, pickYear } from './lib/pick.mjs';
@@ -162,27 +162,16 @@ async function main() {
   const dir = join(a.out, String(a.year));
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
-  const bot = { trades: 0, satOut: 0, wins: 0, total: 0 };
   for (let i = 0; i < dates.length; i++) {
-    for (const r of days[i]) {
-      const b = botResult(r);
-      if (!b) bot.satOut += 1;
-      else {
-        bot.trades += 1;
-        bot.total += b.r;
-        if (b.r > 0) bot.wins += 1;
-      }
-    }
-    await writeFile(join(dir, `${dates[i]}.json`), JSON.stringify({ v: 1, day: dates[i], rounds: days[i] }) + '\n');
+    await writeFile(join(dir, `${dates[i]}.json`), JSON.stringify({ v: 2, day: dates[i], rounds: days[i] }) + '\n');
   }
-  bot.total = Math.round(bot.total * 100) / 100;
   const manifest = {
-    v: 1, year: a.year, seed: a.seed, rule: RULE, sets: dates.length, rounds: dates.length * 3, hist: HIST, play: PLAY,
-    source: `${HOST}/data/futures/um/monthly/klines/<symbol>/15m`, through, coins, ...stats, bot,
+    v: 2, year: a.year, seed: a.seed, rule: RULE, sets: dates.length, rounds: dates.length * 3, hist: HIST, play: PLAY,
+    source: `${HOST}/data/futures/um/monthly/klines/<symbol>/15m`, through, coins, ...stats,
   };
   await writeFile(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log(`${dates.length} sets in ${dir}`);
-  console.log(JSON.stringify({ byKind: stats.byKind, byTfKind: stats.byTfKind, byCoin: stats.byCoin, flips: stats.flips, bot }, null, 0));
+  console.log(JSON.stringify({ byKind: stats.byKind, byTfKind: stats.byTfKind, byCoin: stats.byCoin, flips: stats.flips }, null, 0));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

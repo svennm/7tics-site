@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import app, { dailyGate, dailyFolder } from '../server.mjs';
-import { HIST, PLAY, stratum, entryOf, botResult, simulate, startPlan, isDate } from '../public/assets/play/engine.mjs';
+import { HIST, PLAY, stratum, isDate } from '../public/assets/play/engine.mjs';
+import * as M from '../public/assets/play/match.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'daily');
 const YEARS = readdirSync(ROOT).filter((n) => /^\d{4}$/.test(n));
@@ -44,13 +45,13 @@ for (const year of YEARS) {
 
   test(`${year}: every day is a 15m, a 1h and a 4h chart, on three different markets`, () => {
     for (const s of sets) {
-      assert.equal(s.v, 1);
+      assert.equal(s.v, 2);
       assert.deepEqual(s.rounds.map((r) => r.tf), ['15m', '1h', '4h'], s.day);
       assert.equal(new Set(s.rounds.map((r) => r.truth.coin)).size, 3, s.day);
     }
   });
 
-  test(`${year}: every chart is 96 candles to read and 60 to play, each a possible candle, on the made-up scale`, () => {
+  test(`${year}: every chart is 96 candles to read and 84 to play, each a possible candle, on the made-up scale`, () => {
     for (const s of sets) {
       for (const r of s.rounds) {
         const at = `${s.day} ${r.tf}`;
@@ -62,7 +63,7 @@ for (const year of YEARS) {
           assert.ok([o, h, l, c, v].every(Number.isFinite), at);
           assert.ok(l > 0 && h >= Math.max(o, c) && l <= Math.min(o, c) && v >= 0, `${at} ${b}`);
         }
-        const entry = entryOf(r);
+        const entry = r.bars[HIST - 1][3];   // the last close before the start
         assert.ok(entry >= 40 && entry <= 400, `${at} starts at ${entry}`);
         assert.ok(stratum(r.bars.slice(0, HIST)), `${at} has a history that traded`);
       }
@@ -114,26 +115,52 @@ for (const year of YEARS) {
     assert.ok(n.focus / n.all > 0.6, `${n.focus} of ${n.all} rounds are on the focus markets`);
     assert.ok(n.tradfi / n.all > 0.25, `${n.tradfi} of ${n.all} rounds are TradFi`);
     for (const coin of ['BTC', 'ETH', 'HYPE']) assert.ok(manifest.byCoin[coin] >= 50, `${coin}: ${manifest.byCoin[coin]}`);
-    assert.equal(manifest.rule, 2);
+    assert.equal(manifest.rule, 3);
   });
 
-  test(`${year}: every chart can be played to an end, by the bot and by hand`, () => {
-    let trades = 0;
+  test(`${year}: every round says when it stops to ask and which ghost it draws, from the seed alone`, () => {
+    const picks = new Set();
     for (const s of sets) {
       for (const r of s.rounds) {
-        const bot = botResult(r);
-        if (bot) {
-          trades++;
-          assert.ok(Number.isFinite(bot.r) && bot.r >= -8 && bot.r <= 6.5, `${s.day} ${r.tf} bot ${bot.r}`);
-        }
+        const at = `${s.day} ${r.tf}`, [a, b, c] = r.pauses;
+        assert.equal(r.pauses.length, 3, at);
+        assert.ok(a >= 6 && a <= 10 && b >= 20 && b <= 29 && c >= 46 && c <= 61, `${at}: ${r.pauses}`);
+        assert.ok(Number.isInteger(r.pick) && r.pick >= 0 && r.pick < 6, at);
+        picks.add(r.pick);
+      }
+    }
+    assert.equal(picks.size, 6);
+  });
+
+  test(`${year}: every chart can be played to an end, long and short, and the round is judged and rated`, () => {
+    let trades = 0, stopped = 0, asked = 0;
+    for (const s of sets) {
+      for (const r of s.rounds) {
         for (const side of ['long', 'short']) {
-          const out = simulate(r, startPlan(r, side));
-          assert.ok(['stop', 'target', 'time'].includes(out.out));
-          assert.ok(Number.isFinite(out.r));
+          const m = new M.Round(r, M.GHOSTS[r.pick % 3], { takeR: 1.5, hold: 30, rounds: 5 });
+          assert.ok(m.aim(side), `${s.day} ${r.tf} ${side}`);
+          assert.ok(m.setTarget(m.planEntry + (side === 'long' ? 1 : -1) * 2 * m.oneRAimed));
+          assert.ok(m.go([]));
+          for (let i = 0; i < 400 && m.stage !== 'reveal'; i++) {
+            if (m.stage === 'paused') asked += 1, m.goOn();
+            else if (!m.in) m.toEnd();
+            else m.step();
+          }
+          const o = m.result;
+          assert.ok(o, `${s.day} ${r.tf} ${side}: never ended`);
+          assert.ok(Number.isFinite(o.youR) && o.youR >= -8 && o.youR <= 8, `${s.day} ${r.tf} ${side}: ${o.youR}`);   // a gap fills past the stop or the target
+          assert.ok(Number.isFinite(o.ghostR) && o.score.score >= 0 && o.score.score <= 1);
+          assert.ok(['stop', 'target', 'time'].includes(o.out));
+          const e = M.entryOf(m, 0), to = M.rateEntry(M.newRating(), e);
+          assert.ok(Number.isFinite(to.r) && Math.abs(to.r - 1200) <= 40 && to.rounds === 1);
+          trades += 1;
+          if (o.out === 'stop') stopped += 1;
         }
       }
     }
-    assert.ok(trades > 300, `the bot traded ${trades} charts`);
+    assert.equal(trades, 2196);
+    assert.ok(stopped > 600 && stopped < 1800, `${stopped} of ${trades} were stopped`);
+    assert.ok(asked > 2000, `the rounds stopped to ask ${asked} times`);
   });
 }
 
@@ -229,7 +256,7 @@ test('the game and its engine are served as a page and as modules', async () => 
   const html = await page.text();
   assert.match(html, /<canvas/);
   assert.match(html, /why can't I scroll or zoom\?/);
-  for (const m of ['app', 'engine', 'chart', 'store', 'fx', 'card']) {
+  for (const m of ['app', 'engine', 'match', 'chart', 'store', 'fx', 'card', 'theme']) {
     const r = await fetch(`${base}/assets/play/${m}.mjs`);
     assert.equal(r.status, 200, m);
     assert.match(r.headers.get('content-type'), /javascript/, m);

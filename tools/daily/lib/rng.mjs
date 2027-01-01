@@ -1,4 +1,4 @@
-// rng.mjs — splitmix64, the generator voldesk's practice match draws its charts with: the same numbers on every
+// rng.mjs — splitmix64, the generator the practice match draws its charts with: the same numbers on every
 // machine, from the seed alone.
 const MASK = (1n << 64n) - 1n;
 

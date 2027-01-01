@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>7tics daily — 3 charts a day. No ticker, no date. Call it.</title>
-<meta name="description" content="A daily trading game: three real charts with the name, the date and the price disguised. Go long, short or skip, set your stop and target, then watch it play out. A new set every day of the year.">
+<meta name="description" content="A daily trading game: three real charts with the name, the date and the price disguised. Go long, short or stay out, manage the trade candle by candle against a ghost, and get rated on how you decided. A new set every day of the year.">
 <meta name="theme-color" content="#0b0a09">
 <script>
 // The skin chosen on this device (or ?skin=ocean), put on before anything is painted.
@@ -14,7 +14,7 @@ try {
 } catch (e) {}
 </script>
 <meta property="og:title" content="7tics daily — 3 charts a day">
-<meta property="og:description" content="Three real charts, disguised. Long, short or skip. Beat the bot. A new set every day.">
+<meta property="og:description" content="Three real charts, disguised. Long, short or stay out. Race your ghost, earn a rating. A new set every day.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://7tics.com/play">
 <meta property="og:image" content="https://7tics.com/assets/play/og.png">
@@ -23,7 +23,7 @@ try {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="/assets/play/play.css?v=20270101a">
+<link rel="stylesheet" href="/assets/play/play.css?v=20270101b">
 </head>
 <body>
 
@@ -55,7 +55,7 @@ try {
     <div class="pitch">
       <p class="date" id="day-date">&nbsp;</p>
       <h1>3 charts.<br>no ticker. no date.<br><em>call it.</em></h1>
-      <p class="sub">Real markets, disguised: Bitcoin, Ethereum, HYPE, gold, oil, the Nasdaq, big stocks. Go long, go short, or skip. Then watch it play out.</p>
+      <p class="sub">Real markets, disguised: Bitcoin, Ethereum, HYPE, gold, oil, the Nasdaq, big stocks. Go long, go short, or stay out. Then work the trade, candle by candle.</p>
     </div>
   </div>
 
@@ -71,8 +71,14 @@ try {
   </div>
 
   <div class="botline">
-    <span class="bot" id="lobby-bot"></span>
-    <p><b>beat the bot.</b> It trades every chart with the trend, stop behind the last swing, out at 2R. Same three charts as you.</p>
+    <span class="bot" id="lobby-ghost"></span>
+    <p><b>race your ghost.</b> It takes your entry and your stop, never adds, never flinches. You are rated on how you decided, not on what the chart did next.</p>
+  </div>
+
+  <div class="ratingcard" aria-label="Your rating on this device">
+    <span class="lab">your rating</span>
+    <b id="st-rating">1200</b>
+    <span id="rating-text">1200 give or take 500, provisional (0 of 50 rounds)</span>
   </div>
 
   <ul class="stats" id="stats" aria-label="Your record on this device">
@@ -80,7 +86,6 @@ try {
     <li><b id="st-best">0</b><span>best</span></li>
     <li><b id="st-days">0</b><span>days played</span></li>
     <li><b id="st-r">0.00R</b><span>all-time</span></li>
-    <li><b id="st-bot">0–0</b><span>vs the bot</span></li>
   </ul>
 
   <section class="year" aria-label="The year">
@@ -95,15 +100,16 @@ try {
 
   <section class="steps" aria-label="How it works">
     <div><span>1</span><b>read it</b><p>96 candles of a real market. No name, no date, a made-up price.</p></div>
-    <div><span>2</span><b>call it</b><p>Long, short or skip. Drag your stop and your target. You always risk 1R.</p></div>
-    <div><span>3</span><b>watch it</b><p>60 candles play out. Bail whenever. Then the reveal: what it was, and when.</p></div>
+    <div><span>2</span><b>call it</b><p>Long, short or stay out. Your stop is where you are wrong: it always costs 1R. Name what you see.</p></div>
+    <div><span>3</span><b>work it</b><p>84 candles run. Hold, add, move the stop, or get out and say why. A ghost runs beside you.</p></div>
+    <div><span>4</span><b>get rated</b><p>Three quarters for how you decided, one quarter for how it came out. Then the reveal.</p></div>
   </section>
 
   <a class="cta" href="/work/voldesk">
-    <span>this is 3 charts.<br><b>voldesk is the whole desk.</b></span>
-    <span class="btn3d lime small">get voldesk</span>
+    <span>like reading charts?<br><b>voldesk is our order-flow desk for crypto.</b></span>
+    <span class="btn3d lime small">see voldesk</span>
   </a>
-  <p class="fine">The charts are real 15-minute, 1-hour and 4-hour candles of perpetual futures on liquid crypto, stocks, index funds and commodities, picked by a rule that reads only the candles you are shown. Stock and commodity charts are drawn without their weekends. No meme coins. Scores are in R with no fees or slippage. It is a game: nothing here is a signal or financial advice. Your record is kept on this device only.</p>
+  <p class="fine">The charts are real 15-minute, 1-hour and 4-hour candles of perpetual futures on liquid crypto, stocks, index funds and commodities, picked by a rule that reads only the candles you are shown. Stock and commodity charts are drawn without their weekends. No meme coins. Scores are in R with no fees or slippage. It is a game: nothing here is a signal or financial advice, and a rating here says nothing about results with real money. Your record and your rating are kept on this device only.</p>
 </section>
 
 <!-- ================= a round ================= -->
@@ -112,82 +118,110 @@ try {
     <button class="icon" id="quit" type="button" aria-label="Back to the lobby">←</button>
     <div class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i></div>
     <span class="rtitle" id="rtitle">chart 1 of 3</span>
+    <span class="race" id="race" hidden></span>
     <span class="grow"></span>
     <button class="lock" id="lock" type="button"><span aria-hidden="true">🔒</span> <span id="lock-text">96 candles · locked view</span> <u>why?</u></button>
   </div>
 
   <div class="stage" id="stage">
-    <canvas id="chart" aria-label="The disguised chart: candles, a price axis on the right, and your stop and target lines when a side is picked"></canvas>
+    <canvas id="chart" aria-label="The disguised chart: candles, a price axis on the right, and the lines of your plan: the entry, the stop and the target"></canvas>
     <div class="progress" id="progress" hidden><i></i></div>
     <div class="splash" id="splash" hidden><span class="em"></span><b></b><i></i></div>
     <div class="bubble" id="bubble" hidden></div>
   </div>
 
   <div class="panel">
-    <!-- choose -->
+    <div class="say" id="say">
+      <p class="ask" id="ask" role="status">Long, short, or stay out?</p>
+      <p class="detail" id="detail"></p>
+    </div>
+
+    <!-- choose: long, short, or stay out -->
     <div class="phase" id="p-choose">
-      <p class="ask">what's the play?</p>
       <div class="three">
         <button class="btn3d pink" id="b-short" type="button"><span class="arrow">▼</span> short</button>
-        <button class="btn3d cream" id="b-skip" type="button">skip</button>
+        <button class="btn3d cream" id="b-pass" type="button">stay out</button>
         <button class="btn3d lime" id="b-long" type="button"><span class="arrow">▲</span> long</button>
       </div>
-      <p class="tease"><span class="botface" id="tease-bot"></span><span id="tease"></span></p>
-      <p class="keys">keys: ↑ long · ↓ short · space skip</p>
+      <p class="tease"><span class="ghostface" id="ghost-face"></span><span id="ghost-rule"></span></p>
+      <p class="keys">keys: L long · S short · P stay out</p>
     </div>
 
-    <!-- plan -->
-    <div class="phase" id="p-plan" hidden>
-      <p class="ask"><span id="plan-side" class="sticker">long</span> where are you wrong? <small>drag the lines, or tap the chart</small></p>
-      <div class="rows">
-        <div class="row stop">
-          <span class="k">stop</span>
-          <span class="v" id="v-stop">—</span>
-          <span class="n"><b id="n-stop"></b> <i id="x-stop"></i></span>
-          <button class="step" type="button" data-nudge="stop:-1" aria-label="Stop closer to the entry">−</button>
-          <button class="step" type="button" data-nudge="stop:1" aria-label="Stop further from the entry">+</button>
-        </div>
-        <div class="row target">
-          <span class="k">target</span>
-          <span class="v" id="v-target">—</span>
-          <span class="n"><b id="n-target"></b></span>
-          <span class="chips" id="rchips">
-            <button type="button" data-r="1">1R</button><button type="button" data-r="2">2R</button><button type="button" data-r="3">3R</button>
-          </span>
-          <button class="step wide" type="button" data-nudge="target:-1" aria-label="Target closer to the entry">−</button>
-          <button class="step wide" type="button" data-nudge="target:1" aria-label="Target further from the entry">+</button>
-        </div>
+    <!-- aim: the plan, and the reason that goes in with it -->
+    <div class="phase" id="p-aim" hidden>
+      <div class="planrow">
+        <span class="cell entry"><i>entry</i><b id="v-entry">—</b><small id="n-entry"></small></span>
+        <span class="cell stop"><i>stop · 1R</i><b id="v-stop">—</b><small id="n-stop"></small>
+          <span class="steps2"><button class="step" type="button" data-nudge="-1" aria-label="Stop closer to the entry">−</button><button class="step" type="button" data-nudge="1" aria-label="Stop further from the entry">+</button></span></span>
+        <span class="cell target"><i>target</i><b id="v-target">—</b><small id="n-target"></small>
+          <span class="chips" id="rchips"><button type="button" data-r="1">1R</button><button type="button" data-r="2">2R</button><button type="button" data-r="3">3R</button><button type="button" data-r="none">none</button></span></span>
+      </div>
+      <div class="reasons" id="reasons" aria-label="Go in, naming what you see on the chart">
+        <button class="btn3d gold" type="button" data-why="breakout">Breakout</button>
+        <button class="btn3d gold" type="button" data-why="pullback">Pullback</button>
+        <button class="btn3d gold" type="button" data-why="range_edge">Range edge</button>
+        <button class="btn3d gold" type="button" data-why="sweep">False break</button>
       </div>
       <div class="two">
-        <button class="btn3d ghost" id="b-back" type="button">← back</button>
-        <button class="btn3d gold" id="b-lock" type="button">lock in <span id="lock-r">2.00R</span></button>
+        <button class="btn3d ghost" id="b-notyet" type="button">← not yet</button>
+        <button class="btn3d cream" id="b-go" type="button">no reason named</button>
       </div>
+      <p class="keys">keys: 1–4 a reason · enter no reason · esc not yet · ↑↓ the stop</p>
     </div>
 
-    <!-- play -->
+    <!-- play: the round runs -->
     <div class="phase" id="p-play" hidden>
       <div class="livebar">
-        <span class="live" id="live">+0.00R</span>
-        <span class="count" id="count">0 / 60 candles</span>
+        <span class="live" id="live">0.00R</span>
+        <span class="speed" id="speed" role="group" aria-label="Speed">
+          <button type="button" data-speed="0" aria-pressed="true">auto</button><button type="button" data-speed="1" aria-pressed="false">1×</button><button type="button" data-speed="1.5" aria-pressed="false">1.5×</button><button type="button" data-speed="2.5" aria-pressed="false">2.5×</button>
+        </span>
+        <span class="count" id="count">0 / 84 candles</span>
       </div>
-      <div class="two">
-        <button class="btn3d cream" id="b-bail" type="button">bail <span id="bail-r"></span></button>
-        <button class="btn3d ghost" id="b-fast" type="button" aria-pressed="false">fast ▶▶</button>
+      <div class="three acts" id="acts-trade">
+        <button class="btn3d ghost" id="b-pause" type="button">pause</button>
+        <button class="btn3d cream" id="b-out" type="button">get out</button>
+        <button class="btn3d violet" id="b-add" type="button">add</button>
       </div>
-      <p class="keys" id="play-note">stop and target are live. B bails · F speeds up</p>
+      <div class="acts" id="acts-wait" hidden>
+        <button class="btn3d cream" id="b-takeoff" type="button">take it off</button>
+      </div>
+      <div class="three acts" id="acts-out" hidden>
+        <button class="btn3d pink" id="b-try-short" type="button"><span class="arrow">▼</span> short</button>
+        <button class="btn3d gold" id="b-result" type="button">to the result</button>
+        <button class="btn3d lime" id="b-try-long" type="button"><span class="arrow">▲</span> long</button>
+      </div>
+      <p class="keys">keys: space pause · X get out · A add · ↑↓ the stop · or drag the stop on the chart</p>
     </div>
 
-    <!-- result -->
+    <!-- why out -->
+    <div class="phase" id="p-why" hidden>
+      <div class="whys" id="whys">
+        <button class="btn3d lime" type="button" data-why="target">At the target</button>
+        <button class="btn3d pink" type="button" data-why="trend_break">The trend broke</button>
+        <button class="btn3d violet" type="button" data-why="time">It took too long</button>
+        <button class="btn3d cream" type="button" data-why="comfort">For comfort</button>
+        <button class="btn3d ghost" type="button" data-why="skipped">Skip</button>
+      </div>
+      <p class="keys">keys: 1–5</p>
+    </div>
+
+    <!-- the reveal -->
     <div class="phase result" id="p-result" hidden>
       <div class="verdict">
         <span class="stamp" id="stamp">TARGET HIT</span>
         <span class="bigr" id="res-r">+2.00R</span>
       </div>
+      <p class="vsbot"><span class="bot small" id="res-ghost"></span><span id="res-race"></span></p>
+      <p class="mattered" id="res-mattered"></p>
+      <ul class="lines" id="res-lines"></ul>
+      <p class="ratingl" id="res-rating"></p>
       <p class="reveal">it was <b id="rv-name">······</b> <span id="rv-when"></span></p>
       <p class="twist" id="rv-twist" hidden></p>
-      <p class="vsbot"><span class="bot small" id="res-bot"></span><span id="res-botline"></span></p>
-      <ul class="tags" id="res-tags"></ul>
-      <button class="btn3d gold" id="b-next" type="button">next chart →</button>
+      <div class="two">
+        <button class="btn3d ghost" id="b-again" type="button">same chart again</button>
+        <button class="btn3d gold" id="b-next" type="button">next chart →</button>
+      </div>
     </div>
   </div>
 </section>
@@ -199,14 +233,17 @@ try {
     <span class="sticker daily">day <span id="sum-n">001</span></span>
     <div class="squares" id="sum-squares"></div>
     <div class="total" id="sum-total">+0.00R</div>
-    <p class="vs" id="sum-vs"></p>
+    <p class="vs" id="sum-vs">that was the match</p>
     <div class="faceoff">
-      <div><span class="who">you</span><b id="sum-you">+0.00R</b></div>
-      <span class="bot" id="sum-bot"></span>
-      <div><span class="who">the bot</span><b id="sum-botr">+0.00R</b></div>
+      <div><span class="who">rating before</span><b id="sum-from">1200</b></div>
+      <span class="bot" id="sum-ghost"></span>
+      <div><span class="who">rating now · <i id="sum-delta">no change</i></span><b id="sum-to">1200</b></div>
     </div>
+    <p class="ratingtext" id="sum-rating-text"></p>
     <p class="streak" id="sum-streak"></p>
   </div>
+  <ol class="sumlines" id="sum-lines"></ol>
+  <p class="focus" id="sum-focus"></p>
   <div class="two">
     <button class="btn3d gold" id="b-share" type="button">share</button>
     <button class="btn3d cream" id="b-card" type="button">save card</button>
@@ -216,7 +253,7 @@ try {
   <p class="next" id="sum-next"></p>
   <div class="two">
     <button class="btn3d violet" id="b-lobby" type="button">the year</button>
-    <a class="btn3d lime" href="/work/voldesk">get voldesk</a>
+    <a class="btn3d lime" href="/work/voldesk">see voldesk</a>
   </div>
 </section>
 
@@ -227,19 +264,27 @@ try {
   <h2>how it works</h2>
   <ol>
     <li><b>Three charts a day.</b> Real candles from real markets: Bitcoin, Ethereum, HYPE and other liquid crypto, and TradFi such as gold, oil, the Nasdaq and big stocks. The name, the date and the price are disguised, and some charts are shown upside down.</li>
-    <li><b>Long, short or skip.</b> Pick a side and the stop appears behind the last swing. Drag it, or tap the chart where you want it. Your stop is always 1R: the whole risk of the round.</li>
-    <li><b>Lock in.</b> 60 candles play out. Your stop and target work by themselves; you can bail after any candle.</li>
-    <li><b>The reveal.</b> What it was, when it was, and what the bot made on the same chart.</li>
+    <li><b>Long, short, or stay out.</b> Pick a side and three lines appear: your entry, your stop behind the last swing, and a target at 2R. Drag them. The stop is where you are wrong, and it always costs 1R: the whole risk of the round. Drag the entry away from the price and your order waits for the price to come to it.</li>
+    <li><b>Say why.</b> One tap on what you see (a breakout, a pullback, a range edge, a false break) goes in with it. The chart is checked for it. Naming nothing is allowed.</li>
+    <li><b>Work the trade.</b> 84 candles run, slower when the price is near one of your lines. At any time you can hold, get out, move the stop, or add. The round also stops and asks a few times: still the plan?</li>
+    <li><b>Out by hand? Say why.</b> At the target, the trend broke, it took too long, or for comfort. The reason is checked against the chart.</li>
+    <li><b>The reveal.</b> What mattered most, what the ghost made, how your rating moved, and only then what the chart was.</li>
   </ol>
+  <h3>the ghost</h3>
+  <p>A ghost takes your entry and your stop and then follows one fixed rule, named before the round starts. The no-add ghost holds to the stop or the end of the round. The patient ghost gets out at 2R. After enough clean rounds, your best self gets out where your own clean rounds did. You race it in R.</p>
+  <h3>the rating</h3>
+  <p>The rating is three quarters how you decided and one quarter how it came out. A clean loss can still lift it; a lucky win cannot carry a broken rule. It starts at 1200 and is provisional for your first 50 rounds. Staying out with nothing on the chart changes nothing; staying out of a setup is one small step down.</p>
+  <p>What marks a round down: adding while the trade is losing, an add outside the plan, more at risk than the round allows, moving the stop further away, getting out with nothing on the chart for it, a third try at the same idea, a stop inside the market's own noise or too far away to be wrong, going against the move with nothing there, and naming a reason the chart did not show.</p>
+  <p>An add is sound when the trade is already working, it is made at a level, the stop has been moved up behind it, all the open risk stays inside 1R, and the 2R line is not already close.</p>
   <h3 id="why">why can't I scroll or zoom?</h3>
   <p>Because the 96 candles on the chart are the whole information set, and it is the same for everyone who plays today. No ticker to look up, no date, no news, no zooming out for a bigger picture. The game is the decision, not the research: what do you do with exactly this much?</p>
-  <p>You do get the prices: the axis on the right, a tag on the last price, and the price, the distance and the R of your stop and target.</p>
+  <p>You do get the prices: the axis on the right, a tag on the last price, and a tag on every line of your plan.</p>
   <h3>the small print</h3>
-  <p>Scores are in R, with no fees and no slippage. A stop fills at the stop, or at the candle's open when price jumped past it. When one candle touches both your stop and your target, the stop counts. The bot's rule never changes: with the trend of the last 60 candles, stop behind the last swing, out at 2R; no trend, no trade. Your record lives on this device only. It is a game, not advice.</p>
+  <p>Scores are in R, with no fees and no slippage. A stop fills at the stop, or at the candle's open when price jumped past it. When one candle touches both your stop and your target, the stop counts. An order that waits for the price is taken off after 24 candles, and a round that never traded is not rated. Your record and your rating live on this device only: there are no accounts. It is a game, not advice.</p>
 </dialog>
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p class="noscript">The daily needs JavaScript to draw its charts.</p></noscript>
-<script type="module" src="/assets/play/app.mjs?v=20270101a"></script>
+<script type="module" src="/assets/play/app.mjs?v=20270101b"></script>
 </body>
 </html>

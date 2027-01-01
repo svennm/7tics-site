@@ -1,5 +1,5 @@
 // card.mjs — the day's result as a picture to post: 1080 x 1350, drawn on a canvas from the same numbers the page shows.
-import { fmtR, roundMark } from './engine.mjs';
+import { fmtR, markOf, ratingMove } from './match.mjs';
 import { alpha, palette } from './theme.mjs';
 
 const DISP = '"Fredoka", "Nunito", system-ui, sans-serif';
@@ -13,7 +13,8 @@ function blob(g, x, y, r, color, a) {
   g.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
 
-export async function shareCard({ n, results, totals, streak }) {
+// `rounds`: the day's three finished rounds; `from`, `to`: the rating before the first and after the last.
+export async function shareCard({ n, rounds, total, streak, from, to }) {
   try {
     await Promise.all([document.fonts.load(`700 100px ${DISP}`), document.fonts.ready]);
   } catch {}
@@ -67,8 +68,8 @@ export async function shareCard({ n, results, totals, streak }) {
   g.fillText(`day ${String(n).padStart(3, '0')}`, W / 2, 330);
 
   const size = 210, gap = 40, x0 = (W - 3 * size - 2 * gap) / 2, y0 = 400;
-  results.forEach((r, i) => {
-    const m = roundMark(r), x = x0 + i * (size + gap);
+  rounds.forEach((r, i) => {
+    const m = markOf(r), x = x0 + i * (size + gap);
     g.fillStyle = EDGE[m];
     g.beginPath();
     g.roundRect(x, y0 + 18, size, size, 60);
@@ -82,17 +83,16 @@ export async function shareCard({ n, results, totals, streak }) {
     g.fillText(SIGN[m], x + size / 2, y0 + size / 2 + 38);
   });
 
-  const mark = totals.you > 0.0049 ? 'win' : totals.you < -0.0049 ? 'loss' : 'skip';
+  const mark = total > 0.0049 ? 'win' : total < -0.0049 ? 'loss' : 'skip';
   g.fillStyle = alpha(P.ink, 0.28);
   g.font = `700 250px ${DISP}`;
-  g.fillText(fmtR(totals.you), W / 2, 912);
+  g.fillText(fmtR(total), W / 2, 912);
   g.fillStyle = TEXT[mark];
-  g.fillText(fmtR(totals.you), W / 2, 900);
+  g.fillText(fmtR(total), W / 2, 900);
 
   g.fillStyle = P.text;
   g.font = `700 62px ${DISP}`;
-  const vs = totals.beat === 'win' ? 'beat the bot' : totals.beat === 'loss' ? 'lost to the bot' : 'tied the bot';
-  g.fillText(`${vs}  (${fmtR(totals.bot)})`, W / 2, 1020);
+  g.fillText(`rating ${ratingMove(from, to)}`, W / 2, 1020);
   if (streak > 1) {
     g.fillStyle = P.hotT;
     g.font = `700 56px ${DISP}`;

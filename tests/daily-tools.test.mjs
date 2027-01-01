@@ -143,6 +143,11 @@ test('the disguise: nothing of the market is left in the candles, and upside dow
   const up = disguise(c, false, new Rng(9n), NAMES, []), down = disguise(c, true, new Rng(9n), NAMES, []);
   assert.equal(up.bars.length, HIST + PLAY);
   assert.equal(up.hist, HIST);
+  // When the round stops to ask and which ghost it draws come from the seed, the same whichever way up it is shown.
+  assert.deepEqual(up.pauses, down.pauses);
+  assert.equal(up.pick, down.pick);
+  assert.ok(up.pauses[0] >= 6 && up.pauses[0] <= 10 && up.pauses[1] >= 20 && up.pauses[1] <= 29 && up.pauses[2] >= 46 && up.pauses[2] <= 61, `${up.pauses}`);
+  assert.ok(Number.isInteger(up.pick) && up.pick >= 0 && up.pick < 6);
   const level = up.bars[HIST - 1][3];
   assert.ok(level >= 40 && level <= 400, `level ${level}`);
   assert.equal(down.bars[HIST - 1][3], level);
