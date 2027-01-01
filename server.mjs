@@ -2,6 +2,10 @@ import 'dotenv/config';
 import express from 'express';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+
+import { addDays, dayOfYear, daysInYear, isDate } from './public/assets/play/engine.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -45,6 +49,45 @@ export function founderOffer(env = process.env) {
 app.get('/api/founder-offer', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json(founderOffer());
+});
+
+// The daily: three disguised charts for every date of the year, built by tools/daily into data/daily/<year>/MM-DD.json.
+// A day is the player's own calendar day, so a date is served once it has begun somewhere on earth (UTC+14), and never
+// before: tomorrow's charts cannot be asked for. Dates of another year than the newest are refused, since their sets are
+// the ones this year still has to play; the two days of slack are the time zones either side of a new year.
+const DAILY_DIR = join(__dirname, 'data', 'daily');
+const AHEAD_MS = 14 * 60 * 60 * 1000;
+
+export function dailyGate(date, now = Date.now()) {
+  if (!isDate(date)) return 'bad date';
+  const latest = new Date(now + AHEAD_MS).toISOString().slice(0, 10);
+  if (date > latest) return 'not yet';
+  if (date.slice(0, 4) !== latest.slice(0, 4) && date < addDays(latest, -2)) return 'gone';
+  return null;
+}
+
+// The folder of the year's sets: the year's own, else the newest one before it. A year before the first folder has
+// none: its dates would hand out sets the first year has yet to play.
+export function dailyFolder(year, dir = DAILY_DIR) {
+  let years = [];
+  try {
+    years = readdirSync(dir).filter((n) => /^\d{4}$/.test(n)).map(Number).sort((a, b) => a - b);
+  } catch {}
+  const at = years.filter((y) => y <= year).pop();
+  return at === undefined ? null : join(dir, String(at));
+}
+
+app.get('/api/daily/:date', (req, res) => {
+  const date = req.params.date;
+  const why = dailyGate(date);
+  if (why) return res.status(why === 'bad date' ? 400 : why === 'not yet' ? 403 : 404).json({ error: why });
+  const folder = dailyFolder(Number(date.slice(0, 4)));
+  if (!folder) return res.status(404).json({ error: 'no sets' });
+  readFile(join(folder, `${date.slice(5)}.json`), 'utf8').then((text) => {
+    const set = JSON.parse(text);
+    res.set('Cache-Control', 'public, max-age=600');
+    res.json({ v: set.v, date, n: dayOfYear(date), of: daysInYear(Number(date.slice(0, 4))), rounds: set.rounds });
+  }, () => res.status(404).json({ error: 'no set for that day' }));
 });
 
 app.use(express.static(PUBLIC_DIR, {

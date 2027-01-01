@@ -1,0 +1,151 @@
+{
+  "v": 1,
+  "year": 2027,
+  "seed": "7tics daily 2027",
+  "rule": 1,
+  "sets": 366,
+  "rounds": 1098,
+  "hist": 96,
+  "play": 60,
+  "source": "https://data.binance.vision/data/futures/um/monthly/klines/<symbol>/15m",
+  "through": "2026-11",
+  "coins": {
+    "BTC": {
+      "symbol": "BTCUSDT",
+      "first": "2020-01",
+      "last": "2026-11",
+      "months": 83
+    },
+    "ETH": {
+      "symbol": "ETHUSDT",
+      "first": "2020-01",
+      "last": "2026-11",
+      "months": 83
+    },
+    "SOL": {
+      "symbol": "SOLUSDT",
+      "first": "2020-09",
+      "last": "2026-11",
+      "months": 75
+    },
+    "XRP": {
+      "symbol": "XRPUSDT",
+      "first": "2020-01",
+      "last": "2026-11",
+      "months": 83
+    },
+    "BNB": {
+      "symbol": "BNBUSDT",
+      "first": "2020-02",
+      "last": "2026-11",
+      "months": 82
+    },
+    "DOGE": {
+      "symbol": "DOGEUSDT",
+      "first": "2020-07",
+      "last": "2026-11",
+      "months": 77
+    },
+    "ADA": {
+      "symbol": "ADAUSDT",
+      "first": "2020-01",
+      "last": "2026-11",
+      "months": 83
+    },
+    "LINK": {
+      "symbol": "LINKUSDT",
+      "first": "2020-01",
+      "last": "2026-11",
+      "months": 83
+    },
+    "AVAX": {
+      "symbol": "AVAXUSDT",
+      "first": "2020-09",
+      "last": "2026-11",
+      "months": 75
+    },
+    "LTC": {
+      "symbol": "LTCUSDT",
+      "first": "2020-01",
+      "last": "2026-11",
+      "months": 83
+    },
+    "SUI": {
+      "symbol": "SUIUSDT",
+      "first": "2023-05",
+      "last": "2026-11",
+      "months": 43
+    },
+    "PEPE": {
+      "symbol": "1000PEPEUSDT",
+      "first": "2023-05",
+      "last": "2026-11",
+      "months": 43
+    },
+    "SHIB": {
+      "symbol": "1000SHIBUSDT",
+      "first": "2021-05",
+      "last": "2026-11",
+      "months": 67
+    },
+    "WIF": {
+      "symbol": "WIFUSDT",
+      "first": "2024-01",
+      "last": "2026-11",
+      "months": 35
+    },
+    "HYPE": {
+      "symbol": "HYPEUSDT",
+      "first": "2025-05",
+      "last": "2026-11",
+      "months": 19
+    },
+    "TON": {
+      "symbol": "TONUSDT",
+      "first": "2024-03",
+      "last": "2026-11",
+      "months": 33
+    }
+  },
+  "byCoin": {
+    "SHIB": 63,
+    "TON": 50,
+    "DOGE": 65,
+    "BNB": 68,
+    "SOL": 76,
+    "XRP": 73,
+    "PEPE": 79,
+    "SUI": 87,
+    "HYPE": 52,
+    "BTC": 50,
+    "ETH": 74,
+    "ADA": 63,
+    "LTC": 81,
+    "LINK": 72,
+    "WIF": 69,
+    "AVAX": 76
+  },
+  "byTf": {
+    "4h": 366,
+    "1h": 366,
+    "15m": 366
+  },
+  "byStratum": {
+    "fast/down": 130,
+    "fast/up": 137,
+    "normal/up": 120,
+    "normal/flat": 117,
+    "normal/down": 129,
+    "calm/up": 109,
+    "calm/flat": 118,
+    "fast/flat": 125,
+    "calm/down": 113
+  },
+  "flips": 554,
+  "bot": {
+    "trades": 738,
+    "satOut": 360,
+    "wins": 289,
+    "total": 0.03
+  }
+}

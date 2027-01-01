@@ -1,0 +1,115 @@
+// pick.mjs — which charts a year of the daily is played on, and their disguise. The rule is voldesk's practice match's:
+// a start is chosen by a seeded rule that reads only the candles before it (their kind: calm, normal or fast; rising,
+// falling or going nowhere), never what came after. A coin says which way up it is shown. The price is rescaled so the
+// last close before the start is a number between 40 and 400 that says nothing, volume is against the usual of the
+// history, and no time is kept. Within one coin no two rounds of the year share a candle, whatever their timeframe.
+import { HIST, PLAY, stratum, mirrored } from '../../../public/assets/play/engine.mjs';
+import { Rng } from './rng.mjs';
+
+export const GRID = 24;               // starts are looked at this many candles apart
+export const LISTING_DAYS = 7;        // a market's first week is left out: thin and wild
+export const RULE = 1;                // the version of this rule, written to the manifest
+export const TFS = [
+  { id: '15m', ms: 15 * 60 * 1000 },
+  { id: '1h', ms: 60 * 60 * 1000 },
+  { id: '4h', ms: 4 * 60 * 60 * 1000 },
+];
+const VOLS = ['calm', 'normal', 'fast'], TRENDS = ['down', 'flat', 'up'];
+export const stratumIndex = (s) => VOLS.indexOf(s.vol) * 3 + TRENDS.indexOf(s.trend);
+export const stratumAt = (i) => ({ vol: VOLS[Math.floor(i / 3)], trend: TRENDS[i % 3] });
+
+const bar = (r) => [r.o, r.h, r.l, r.c, r.v];
+
+// Every start on the grid with a whole window round it, by the kind of its history as stored.
+export function candidates(coin, tf, stretch, firstEver) {
+  const out = [];
+  for (let at = HIST; at + PLAY <= stretch.length; at += GRID) {
+    if (stretch[at - HIST].t < firstEver + LISTING_DAYS * 86400000) continue;
+    const st = stratum(stretch.slice(at - HIST, at).map(bar));
+    if (!st) continue;
+    out.push({ coin, tf: tf.id, stretch, at, t0: stretch[at - HIST].t, t1: stretch[at + PLAY - 1].t + tf.ms, stratum: st });
+  }
+  return out;
+}
+
+const round3 = (x) => Math.round(x * 1000) / 1000;
+const round2 = (x) => Math.round(x * 100) / 100;
+const iso = (ms) => new Date(ms).toISOString().slice(0, 16) + 'Z';
+
+// The round as it is sent: nothing in `bars` names the market, the date or the price.
+export function disguise(c, flip, rng, names, lore) {
+  const rows = c.stretch.slice(c.at - HIST, c.at + PLAY);
+  const base = rows[HIST - 1].c, level = 40 * 10 ** rng.unit();
+  const px = (p) => round3(flip ? (level * base) / p : (level * p) / base);
+  const vols = rows.slice(0, HIST).map((r) => r.v).sort((a, b) => a - b);
+  const usual = vols[Math.floor(vols.length / 2)];
+  const bars = rows.map((r) => [px(r.o), px(flip ? r.l : r.h), px(flip ? r.h : r.l), px(r.c), usual > 0 ? round2(r.v / usual) : 1]);
+  const tfMs = TFS.find((t) => t.id === c.tf).ms;
+  const from = rows[HIST].t, to = rows[rows.length - 1].t + tfMs;
+  const truth = { coin: c.coin, name: names[c.coin] ?? c.coin, from: iso(from), to: iso(to), flip };
+  const note = lore.find((e) => Date.parse(`${e.from}T00:00:00Z`) < to && Date.parse(`${e.to}T00:00:00Z`) + 86400000 > from);
+  if (note) truth.note = note.text;
+  return { tf: c.tf, hist: HIST, bars, truth };
+}
+
+// A year: for each day three rounds, 15m, 1h and 4h, on three different coins. `series`: [{ coin, tf, stretches,
+// first }]. Returns { days: [[round, round, round], ...], stats }. Throws when the history holds too little.
+export function pickYear({ series, seed, days, names = {}, lore = [] }) {
+  const rng = new Rng(seed);
+  const used = new Map();   // coin -> [[t0, t1], ...] of every timeframe
+  const free = (c) => !(used.get(c.coin) ?? []).some(([a, b]) => c.t0 < b && c.t1 > a);
+  const picked = Array.from({ length: days }, () => [null, null, null]);
+  const stats = { byCoin: {}, byTf: {}, byStratum: {}, flips: 0 };
+
+  // The longest timeframe first: it needs the most room.
+  for (const tf of [...TFS].reverse()) {
+    const slot = TFS.indexOf(tf);
+    const pool = new Map();  // coin -> 9 lists, by the stored kind
+    for (const s of series.filter((x) => x.tf === tf.id)) {
+      const by = Array.from({ length: 9 }, () => []);
+      for (const st of s.stretches) for (const c of candidates(s.coin, tf, st, s.first)) by[stratumIndex(c.stratum)].push(c);
+      pool.set(s.coin, by);
+    }
+    const draw = (list) => {  // one that shares no candle with what is taken; those that do are dropped for good
+      while (list.length) {
+        const i = rng.below(list.length), c = list[i];
+        list[i] = list[list.length - 1];
+        list.pop();
+        if (free(c)) return c;
+      }
+      return null;
+    };
+    for (let d = 0; d < days; d++) {
+      const taken = new Set(picked[d].filter(Boolean).map((r) => r.truth.coin));
+      let got = null;
+      for (const coin of rng.shuffle([...pool.keys()].sort())) {
+        if (taken.has(coin)) continue;
+        const by = pool.get(coin);
+        for (const seen of rng.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8])) {
+          const flip = (rng.next() & 1n) === 1n;
+          for (const f of [flip, !flip]) {
+            const stored = stratumIndex(f ? mirrored(stratumAt(seen)) : stratumAt(seen));
+            const c = draw(by[stored]);
+            if (c) {
+              got = { c, flip: f, seen };
+              break;
+            }
+          }
+          if (got) break;
+        }
+        if (got) break;
+      }
+      if (!got) throw new Error(`day ${d + 1}, ${tf.id}: no chart left; the history holds too little`);
+      const { c, flip, seen } = got;
+      if (!used.has(c.coin)) used.set(c.coin, []);
+      used.get(c.coin).push([c.t0, c.t1]);
+      picked[d][slot] = disguise(c, flip, new Rng(rng.next()), names, lore);
+      stats.byCoin[c.coin] = (stats.byCoin[c.coin] ?? 0) + 1;
+      stats.byTf[tf.id] = (stats.byTf[tf.id] ?? 0) + 1;
+      const words = `${stratumAt(seen).vol}/${stratumAt(seen).trend}`;
+      stats.byStratum[words] = (stats.byStratum[words] ?? 0) + 1;
+      if (flip) stats.flips += 1;
+    }
+  }
+  return { days: picked, stats };
+}

@@ -1,0 +1,215 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, rmSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import app, { dailyGate, dailyFolder } from '../server.mjs';
+import { HIST, PLAY, stratum, entryOf, botResult, simulate, startPlan, isDate } from '../public/assets/play/engine.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'daily');
+const YEARS = readdirSync(ROOT).filter((n) => /^\d{4}$/.test(n));
+const TF_MS = { '15m': 900000, '1h': 3600000, '4h': 14400000 };
+const stamp = (s) => Date.parse(s.replace('Z', ':00Z'));
+
+test('there is a year of sets to serve', () => {
+  assert.ok(YEARS.length > 0);
+});
+
+for (const year of YEARS) {
+  const dir = join(ROOT, year);
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+  const files = readdirSync(dir).filter((n) => /^\d\d-\d\d\.json$/.test(n)).sort();
+  const sets = files.map((f) => ({ day: f.slice(0, 5), ...JSON.parse(readFileSync(join(dir, f), 'utf8')) }));
+
+  test(`${year}: one set for every day a year can have, 29 February included`, () => {
+    assert.equal(files.length, 366);
+    for (const f of files) assert.ok(isDate(`2028-${f.slice(0, 5)}`), f);   // 2028 is a leap year: every MM-DD is real
+    assert.equal(manifest.sets, 366);
+    assert.equal(manifest.rounds, 1098);
+    assert.equal(manifest.hist, HIST);
+    assert.equal(manifest.play, PLAY);
+    assert.equal(manifest.year, Number(year));
+  });
+
+  test(`${year}: every day is a 15m, a 1h and a 4h chart, on three different markets`, () => {
+    for (const s of sets) {
+      assert.equal(s.v, 1);
+      assert.deepEqual(s.rounds.map((r) => r.tf), ['15m', '1h', '4h'], s.day);
+      assert.equal(new Set(s.rounds.map((r) => r.truth.coin)).size, 3, s.day);
+    }
+  });
+
+  test(`${year}: every chart is 96 candles to read and 60 to play, each a possible candle, on the made-up scale`, () => {
+    for (const s of sets) {
+      for (const r of s.rounds) {
+        const at = `${s.day} ${r.tf}`;
+        assert.equal(r.hist, HIST, at);
+        assert.equal(r.bars.length, HIST + PLAY, at);
+        for (const b of r.bars) {
+          assert.equal(b.length, 5, at);
+          const [o, h, l, c, v] = b;
+          assert.ok([o, h, l, c, v].every(Number.isFinite), at);
+          assert.ok(l > 0 && h >= Math.max(o, c) && l <= Math.min(o, c) && v >= 0, `${at} ${b}`);
+        }
+        const entry = entryOf(r);
+        assert.ok(entry >= 40 && entry <= 400, `${at} starts at ${entry}`);
+        assert.ok(stratum(r.bars.slice(0, HIST)), `${at} has a history that traded`);
+      }
+    }
+  });
+
+  test(`${year}: the answer is a market, the time it played, and whether it was upside down`, () => {
+    for (const s of sets) {
+      for (const r of s.rounds) {
+        const t = r.truth, at = `${s.day} ${r.tf}`;
+        assert.ok(manifest.coins[t.coin], `${at} ${t.coin}`);
+        assert.ok(t.name && typeof t.flip === 'boolean', at);
+        assert.match(t.from, /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/, at);
+        assert.equal(stamp(t.to) - stamp(t.from), PLAY * TF_MS[r.tf], at);
+        assert.ok(t.to.slice(0, 7) <= manifest.through, `${at} ends ${t.to}`);
+        if ('note' in t) assert.ok(typeof t.note === 'string' && t.note.length > 0, at);
+      }
+    }
+  });
+
+  test(`${year}: no two charts of a market share a candle, so nothing seen on one day gives away another`, () => {
+    const spans = {};
+    for (const s of sets) {
+      for (const r of s.rounds) {
+        (spans[r.truth.coin] ??= []).push([stamp(r.truth.from) - HIST * TF_MS[r.tf], stamp(r.truth.to), `${s.day} ${r.tf}`]);
+      }
+    }
+    for (const [coin, list] of Object.entries(spans)) {
+      list.sort((a, b) => a[0] - b[0]);
+      for (let i = 1; i < list.length; i++) {
+        assert.ok(list[i][0] >= list[i - 1][1], `${coin}: ${list[i - 1][2]} and ${list[i][2]} overlap`);
+      }
+    }
+  });
+
+  test(`${year}: every chart can be played to an end, by the bot and by hand`, () => {
+    let trades = 0;
+    for (const s of sets) {
+      for (const r of s.rounds) {
+        const bot = botResult(r);
+        if (bot) {
+          trades++;
+          assert.ok(Number.isFinite(bot.r) && bot.r >= -8 && bot.r <= 6.5, `${s.day} ${r.tf} bot ${bot.r}`);
+        }
+        for (const side of ['long', 'short']) {
+          const out = simulate(r, startPlan(r, side));
+          assert.ok(['stop', 'target', 'time'].includes(out.out));
+          assert.ok(Number.isFinite(out.r));
+        }
+      }
+    }
+    assert.ok(trades > 300, `the bot traded ${trades} charts`);
+  });
+}
+
+// ---- which day may be asked for
+
+const at = (iso) => Date.parse(iso);
+
+test('the gate: today and the days behind it this year, never a day that has not begun anywhere', () => {
+  const noon = at('2027-03-10T12:00:00Z');   // already 02:00 on the 11th at UTC+14
+  assert.equal(dailyGate('2027-03-10', noon), null);
+  assert.equal(dailyGate('2027-01-01', noon), null);
+  assert.equal(dailyGate('2027-03-11', noon), null);
+  assert.equal(dailyGate('2027-03-12', noon), 'not yet');
+  assert.equal(dailyGate('2027-12-31', noon), 'not yet');
+  assert.equal(dailyGate('2027-03-11', at('2027-03-10T09:59:59Z')), 'not yet');
+  assert.equal(dailyGate('2027-03-11', at('2027-03-10T10:00:00Z')), null);   // midnight at UTC+14
+});
+
+test('the gate: another year is closed, except the days that are still today somewhere', () => {
+  const newYear = at('2028-01-01T05:00:00Z');   // the 1st at UTC+14, still the 31st at UTC-12
+  assert.equal(dailyGate('2028-01-01', newYear), null);
+  assert.equal(dailyGate('2027-12-31', newYear), null);
+  assert.equal(dailyGate('2027-12-30', newYear), null);
+  assert.equal(dailyGate('2027-12-29', newYear), 'gone');
+  assert.equal(dailyGate('2027-06-01', newYear), 'gone');
+  assert.equal(dailyGate('2026-06-01', at('2027-03-10T12:00:00Z')), 'gone');
+  // The year before the first one: its last day is open by date, and has no sets to hand out.
+  assert.equal(dailyGate('2026-12-31', at('2027-01-01T05:00:00Z')), null);
+  assert.equal(dailyFolder(2026), null);
+});
+
+test('the gate: only a real date', () => {
+  for (const bad of ['2027-02-30', '2027-13-01', 'nope', '2027-1-1', '../../package', '2027-01-01.json', '']) {
+    assert.equal(dailyGate(bad, at('2027-03-10T12:00:00Z')), 'bad date', bad);
+  }
+});
+
+test('a year with no sets of its own plays the newest before it, and never one from after it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'daily-'));
+  try {
+    assert.equal(dailyFolder(2027, dir), null);
+    for (const y of ['2027', '2029', 'notes']) mkdirSync(join(dir, y));
+    assert.equal(dailyFolder(2026, dir), null);
+    assert.equal(dailyFolder(2027, dir), join(dir, '2027'));
+    assert.equal(dailyFolder(2028, dir), join(dir, '2027'));
+    assert.equal(dailyFolder(2031, dir), join(dir, '2029'));
+    assert.equal(dailyFolder(2027, join(dir, 'missing')), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- over HTTP
+
+let server, base;
+before(async () => {
+  server = app.listen(0);
+  await new Promise((r) => server.once('listening', r));
+  base = 'http://127.0.0.1:' + server.address().port;
+});
+after(() => new Promise((r) => server.close(r)));
+
+test('GET /api/daily: what the gate refuses is refused with its reason', async () => {
+  const far = `${new Date().getUTCFullYear() + 2}-01-01`;
+  for (const [path, status, error] of [[far, 403, 'not yet'], ['2001-06-01', 404, 'gone'], ['2027-13-01', 400, 'bad date'], ['nope', 400, 'bad date']]) {
+    const r = await fetch(`${base}/api/daily/${path}`);
+    assert.equal(r.status, status, path);
+    assert.deepEqual(await r.json(), { error }, path);
+  }
+});
+
+test('GET /api/daily: today answers with the day\'s three charts, or says plainly that this year has none', async () => {
+  const today = new Date().toISOString().slice(0, 10), year = Number(today.slice(0, 4));
+  const r = await fetch(`${base}/api/daily/${today}`);
+  if (!dailyFolder(year)) {
+    assert.equal(r.status, 404);
+    assert.deepEqual(await r.json(), { error: 'no sets' });
+    return;
+  }
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /application\/json/);
+  const set = await r.json();
+  assert.equal(set.date, today);
+  assert.ok(set.n >= 1 && set.n <= set.of && (set.of === 365 || set.of === 366));
+  assert.deepEqual(set.rounds.map((x) => x.tf), ['15m', '1h', '4h']);
+  assert.equal(set.rounds[0].bars.length, HIST + PLAY);
+});
+
+test('the game and its engine are served as a page and as modules', async () => {
+  const page = await fetch(`${base}/play`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+  const html = await page.text();
+  assert.match(html, /<canvas/);
+  assert.match(html, /why can't I scroll or zoom\?/);
+  for (const m of ['app', 'engine', 'chart', 'store', 'fx', 'card']) {
+    const r = await fetch(`${base}/assets/play/${m}.mjs`);
+    assert.equal(r.status, 200, m);
+    assert.match(r.headers.get('content-type'), /javascript/, m);
+  }
+  assert.equal((await fetch(`${base}/assets/play/play.css`)).status, 200);
+});
+
+test('the sets are not served as files: a day is only reachable through the gate', async () => {
+  for (const path of ['/data/daily/2027/12-31.json', '/daily/2027/12-31.json', '/data/daily/2027/manifest.json']) {
+    assert.equal((await fetch(base + path)).status, 404, path);
+  }
+});

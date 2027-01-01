@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>7tics daily — 3 charts a day. No ticker, no date. Call it.</title>
+<meta name="description" content="A daily trading game: three real charts with the name, the date and the price disguised. Go long, short or skip, set your stop and target, then watch it play out. A new set every day of the year.">
+<meta name="theme-color" content="#0e0b1f">
+<meta property="og:title" content="7tics daily — 3 charts a day">
+<meta property="og:description" content="Three real charts, disguised. Long, short or skip. Beat the bot. A new set every day.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://7tics.com/play">
+<meta property="og:image" content="https://7tics.com/assets/play/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="/assets/play/play.css?v=20270101a">
+</head>
+<body>
+
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="top">
+  <a class="brand" href="/" aria-label="7tics home">7tics</a>
+  <span class="sticker daily">daily</span>
+  <span class="grow"></span>
+  <button class="icon" id="sound" type="button" aria-pressed="false" aria-label="Sound">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="mute" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <button class="icon" id="how" type="button" aria-label="How it works">?</button>
+</header>
+
+<main id="app">
+
+<!-- ================= the lobby ================= -->
+<section class="view lobby" id="lobby">
+  <div class="hero">
+    <div class="daybadge" id="daybadge">
+      <span class="lab">day</span>
+      <span class="num" id="day-num">···</span>
+      <span class="of" id="day-of">of 365</span>
+    </div>
+    <div class="pitch">
+      <p class="date" id="day-date">&nbsp;</p>
+      <h1>3 charts.<br>no ticker. no date.<br><em>call it.</em></h1>
+      <p class="sub">Real markets, disguised. Go long, go short, or skip. Then watch it play out.</p>
+    </div>
+  </div>
+
+  <ol class="deck" id="deck" aria-label="Today's three charts">
+    <li class="card c1"><span class="em">⚡</span><b>the quick one</b><i>15m candles</i><span class="state" data-state="0"></span></li>
+    <li class="card c2"><span class="em">🌊</span><b>the mid</b><i>1h candles</i><span class="state" data-state="1"></span></li>
+    <li class="card c3"><span class="em">🐋</span><b>the big one</b><i>4h candles</i><span class="state" data-state="2"></span></li>
+  </ol>
+
+  <div class="go">
+    <button class="btn3d gold big" id="play" type="button" disabled>loading…</button>
+    <p class="msg" id="lobby-msg" role="status"></p>
+  </div>
+
+  <div class="botline">
+    <span class="bot" id="lobby-bot"></span>
+    <p><b>beat the bot.</b> It trades every chart with the trend, stop behind the last swing, out at 2R. Same three charts as you.</p>
+  </div>
+
+  <ul class="stats" id="stats" aria-label="Your record on this device">
+    <li><b id="st-streak">0</b><span>🔥 streak</span></li>
+    <li><b id="st-best">0</b><span>best</span></li>
+    <li><b id="st-days">0</b><span>days played</span></li>
+    <li><b id="st-r">0.00R</b><span>all-time</span></li>
+    <li><b id="st-bot">0–0</b><span>vs the bot</span></li>
+  </ul>
+
+  <section class="year" aria-label="The year">
+    <h2><span id="year-title">the year</span> <small id="year-count"></small></h2>
+    <div class="grid" id="grid"></div>
+    <div class="pick" id="pick" hidden>
+      <span id="pick-text"></span>
+      <button class="btn3d violet small" id="pick-go" type="button">play it</button>
+    </div>
+    <p class="legend"><i class="d win"></i>up day <i class="d loss"></i>down day <i class="d flat"></i>flat <i class="d today"></i>today <i class="d late"></i>played late</p>
+  </section>
+
+  <section class="steps" aria-label="How it works">
+    <div><span>1</span><b>read it</b><p>96 candles of a real market. No name, no date, a made-up price.</p></div>
+    <div><span>2</span><b>call it</b><p>Long, short or skip. Drag your stop and your target. You always risk 1R.</p></div>
+    <div><span>3</span><b>watch it</b><p>60 candles play out. Bail whenever. Then the reveal: what it was, and when.</p></div>
+  </section>
+
+  <a class="cta" href="/work/voldesk">
+    <span>this is 3 charts.<br><b>voldesk is the whole desk.</b></span>
+    <span class="btn3d lime small">get voldesk</span>
+  </a>
+  <p class="fine">The charts are real 15-minute, 1-hour and 4-hour candles of crypto perpetuals, picked by a rule that reads only the candles you are shown. Scores are in R with no fees or slippage. It is a game: nothing here is a signal or financial advice. Your record is kept on this device only.</p>
+</section>
+
+<!-- ================= a round ================= -->
+<section class="view round" id="round" hidden>
+  <div class="rbar">
+    <button class="icon" id="quit" type="button" aria-label="Back to the lobby">←</button>
+    <div class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span class="rtitle" id="rtitle">chart 1 of 3</span>
+    <span class="grow"></span>
+    <button class="lock" id="lock" type="button"><span aria-hidden="true">🔒</span> <span id="lock-text">96 candles · locked view</span> <u>why?</u></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="chart" aria-label="The disguised chart: candles, a price axis on the right, and your stop and target lines when a side is picked"></canvas>
+    <div class="progress" id="progress" hidden><i></i></div>
+    <div class="splash" id="splash" hidden><span class="em"></span><b></b><i></i></div>
+    <div class="bubble" id="bubble" hidden></div>
+  </div>
+
+  <div class="panel">
+    <!-- choose -->
+    <div class="phase" id="p-choose">
+      <p class="ask">what's the play?</p>
+      <div class="three">
+        <button class="btn3d pink" id="b-short" type="button"><span class="arrow">▼</span> short</button>
+        <button class="btn3d cream" id="b-skip" type="button">skip</button>
+        <button class="btn3d lime" id="b-long" type="button"><span class="arrow">▲</span> long</button>
+      </div>
+      <p class="tease"><span class="botface" id="tease-bot"></span><span id="tease"></span></p>
+      <p class="keys">keys: ↑ long · ↓ short · space skip</p>
+    </div>
+
+    <!-- plan -->
+    <div class="phase" id="p-plan" hidden>
+      <p class="ask"><span id="plan-side" class="sticker">long</span> where are you wrong? <small>drag the lines, or tap the chart</small></p>
+      <div class="rows">
+        <div class="row stop">
+          <span class="k">stop</span>
+          <span class="v" id="v-stop">—</span>
+          <span class="n"><b id="n-stop"></b> <i id="x-stop"></i></span>
+          <button class="step" type="button" data-nudge="stop:-1" aria-label="Stop closer to the entry">−</button>
+          <button class="step" type="button" data-nudge="stop:1" aria-label="Stop further from the entry">+</button>
+        </div>
+        <div class="row target">
+          <span class="k">target</span>
+          <span class="v" id="v-target">—</span>
+          <span class="n"><b id="n-target"></b></span>
+          <span class="chips" id="rchips">
+            <button type="button" data-r="1">1R</button><button type="button" data-r="2">2R</button><button type="button" data-r="3">3R</button>
+          </span>
+          <button class="step wide" type="button" data-nudge="target:-1" aria-label="Target closer to the entry">−</button>
+          <button class="step wide" type="button" data-nudge="target:1" aria-label="Target further from the entry">+</button>
+        </div>
+      </div>
+      <div class="two">
+        <button class="btn3d ghost" id="b-back" type="button">← back</button>
+        <button class="btn3d gold" id="b-lock" type="button">lock in <span id="lock-r">2.00R</span></button>
+      </div>
+    </div>
+
+    <!-- play -->
+    <div class="phase" id="p-play" hidden>
+      <div class="livebar">
+        <span class="live" id="live">+0.00R</span>
+        <span class="count" id="count">0 / 60 candles</span>
+      </div>
+      <div class="two">
+        <button class="btn3d cream" id="b-bail" type="button">bail <span id="bail-r"></span></button>
+        <button class="btn3d ghost" id="b-fast" type="button" aria-pressed="false">fast ▶▶</button>
+      </div>
+      <p class="keys" id="play-note">stop and target are live. B bails · F speeds up</p>
+    </div>
+
+    <!-- result -->
+    <div class="phase result" id="p-result" hidden>
+      <div class="verdict">
+        <span class="stamp" id="stamp">TARGET HIT</span>
+        <span class="bigr" id="res-r">+2.00R</span>
+      </div>
+      <p class="reveal">it was <b id="rv-name">······</b> <span id="rv-when"></span></p>
+      <p class="twist" id="rv-twist" hidden></p>
+      <p class="vsbot"><span class="bot small" id="res-bot"></span><span id="res-botline"></span></p>
+      <ul class="tags" id="res-tags"></ul>
+      <button class="btn3d gold" id="b-next" type="button">next chart →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= the day's result ================= -->
+<section class="view summary" id="summary" hidden>
+  <p class="date" id="sum-date"></p>
+  <div class="sumcard" id="sumcard">
+    <span class="sticker daily">day <span id="sum-n">001</span></span>
+    <div class="squares" id="sum-squares"></div>
+    <div class="total" id="sum-total">+0.00R</div>
+    <p class="vs" id="sum-vs"></p>
+    <div class="faceoff">
+      <div><span class="who">you</span><b id="sum-you">+0.00R</b></div>
+      <span class="bot" id="sum-bot"></span>
+      <div><span class="who">the bot</span><b id="sum-botr">+0.00R</b></div>
+    </div>
+    <p class="streak" id="sum-streak"></p>
+  </div>
+  <div class="two">
+    <button class="btn3d gold" id="b-share" type="button">share</button>
+    <button class="btn3d cream" id="b-card" type="button">save card</button>
+  </div>
+  <p class="msg" id="sum-msg" role="status"></p>
+  <ol class="recap" id="recap"></ol>
+  <p class="next" id="sum-next"></p>
+  <div class="two">
+    <button class="btn3d violet" id="b-lobby" type="button">the year</button>
+    <a class="btn3d lime" href="/work/voldesk">get voldesk</a>
+  </div>
+</section>
+
+</main>
+
+<dialog class="sheet" id="sheet">
+  <form method="dialog"><button class="icon close" aria-label="Close">×</button></form>
+  <h2>how it works</h2>
+  <ol>
+    <li><b>Three charts a day.</b> Real candles from real markets. The name, the date and the price are disguised, and some charts are shown upside down.</li>
+    <li><b>Long, short or skip.</b> Pick a side and the stop appears behind the last swing. Drag it, or tap the chart where you want it. Your stop is always 1R: the whole risk of the round.</li>
+    <li><b>Lock in.</b> 60 candles play out. Your stop and target work by themselves; you can bail after any candle.</li>
+    <li><b>The reveal.</b> What it was, when it was, and what the bot made on the same chart.</li>
+  </ol>
+  <h3 id="why">why can't I scroll or zoom?</h3>
+  <p>Because the 96 candles on the chart are the whole information set, and it is the same for everyone who plays today. No ticker to look up, no date, no news, no zooming out for a bigger picture. The game is the decision, not the research: what do you do with exactly this much?</p>
+  <p>You do get the prices: the axis on the right, a tag on the last price, and the price, the distance and the R of your stop and target.</p>
+  <h3>the small print</h3>
+  <p>Scores are in R, with no fees and no slippage. A stop fills at the stop, or at the candle's open when price jumped past it. When one candle touches both your stop and your target, the stop counts. The bot's rule never changes: with the trend of the last 60 candles, stop behind the last swing, out at 2R; no trend, no trade. Your record lives on this device only. It is a game, not advice.</p>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<noscript><p class="noscript">The daily needs JavaScript to draw its charts.</p></noscript>
+<script type="module" src="/assets/play/app.mjs?v=20270101a"></script>
+</body>
+</html>

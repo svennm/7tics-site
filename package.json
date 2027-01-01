@@ -11,7 +11,8 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node --watch server.mjs",
-    "test": "node --test 'tests/*.mjs'"
+    "test": "node --test 'tests/*.mjs'",
+    "daily:build": "node tools/daily/build.mjs"
   },
   "dependencies": {
     "express": "^4.21.0",
