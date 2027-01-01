@@ -11,6 +11,16 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'daily'
 const YEARS = readdirSync(ROOT).filter((n) => /^\d{4}$/.test(n));
 const TF_MS = { '15m': 900000, '1h': 3600000, '4h': 14400000 };
 const stamp = (s) => Date.parse(s.replace('Z', ':00Z'));
+// A TradFi chart is drawn without Saturday and Sunday (UTC). `n` candles on from `t`, or back, over the days it is shut.
+const shut = (t) => [0, 6].includes(new Date(t).getUTCDay());
+function walk(t, n, ms, kind) {
+  const step = Math.sign(n) * ms;
+  for (let i = 0; i < Math.abs(n); i++) {
+    t += step;
+    while (kind === 'tradfi' && shut(t)) t += step;
+  }
+  return t;
+}
 
 test('there is a year of sets to serve', () => {
   assert.ok(YEARS.length > 0);
@@ -65,9 +75,12 @@ for (const year of YEARS) {
         const t = r.truth, at = `${s.day} ${r.tf}`;
         assert.ok(manifest.coins[t.coin], `${at} ${t.coin}`);
         assert.ok(t.name && typeof t.flip === 'boolean', at);
+        assert.ok(t.kind === manifest.coins[t.coin].kind && ['crypto', 'tradfi'].includes(t.kind), at);
         assert.match(t.from, /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/, at);
-        assert.equal(stamp(t.to) - stamp(t.from), PLAY * TF_MS[r.tf], at);
-        assert.ok(t.to.slice(0, 7) <= manifest.through, `${at} ends ${t.to}`);
+        assert.ok(t.kind !== 'tradfi' || !shut(stamp(t.from)), `${at} starts on a weekend`);
+        assert.equal(stamp(t.to), walk(stamp(t.from), PLAY - 1, TF_MS[r.tf], t.kind) + TF_MS[r.tf], at);
+        const [ty, tm] = manifest.through.split('-').map(Number);
+        assert.ok(stamp(t.to) <= Date.UTC(ty, tm, 1), `${at} ends ${t.to}, after the last month of history`);
         if ('note' in t) assert.ok(typeof t.note === 'string' && t.note.length > 0, at);
       }
     }
@@ -77,7 +90,7 @@ for (const year of YEARS) {
     const spans = {};
     for (const s of sets) {
       for (const r of s.rounds) {
-        (spans[r.truth.coin] ??= []).push([stamp(r.truth.from) - HIST * TF_MS[r.tf], stamp(r.truth.to), `${s.day} ${r.tf}`]);
+        (spans[r.truth.coin] ??= []).push([walk(stamp(r.truth.from), -HIST, TF_MS[r.tf], r.truth.kind), stamp(r.truth.to), `${s.day} ${r.tf}`]);
       }
     }
     for (const [coin, list] of Object.entries(spans)) {
@@ -86,6 +99,22 @@ for (const year of YEARS) {
         assert.ok(list[i][0] >= list[i - 1][1], `${coin}: ${list[i - 1][2]} and ${list[i][2]} overlap`);
       }
     }
+  });
+
+  test(`${year}: no meme coins, and most of the year is BTC, ETH, HYPE and TradFi`, () => {
+    const n = { focus: 0, tradfi: 0, all: 0 };
+    for (const s of sets) {
+      for (const r of s.rounds) {
+        n.all += 1;
+        if (r.truth.kind === 'tradfi') n.tradfi += 1;
+        if (r.truth.kind === 'tradfi' || ['BTC', 'ETH', 'HYPE'].includes(r.truth.coin)) n.focus += 1;
+      }
+    }
+    for (const meme of ['DOGE', 'PEPE', 'SHIB', 'WIF', 'BONK', 'FLOKI']) assert.ok(!(meme in manifest.coins), meme);
+    assert.ok(n.focus / n.all > 0.6, `${n.focus} of ${n.all} rounds are on the focus markets`);
+    assert.ok(n.tradfi / n.all > 0.25, `${n.tradfi} of ${n.all} rounds are TradFi`);
+    for (const coin of ['BTC', 'ETH', 'HYPE']) assert.ok(manifest.byCoin[coin] >= 50, `${coin}: ${manifest.byCoin[coin]}`);
+    assert.equal(manifest.rule, 2);
   });
 
   test(`${year}: every chart can be played to an end, by the bot and by hand`, () => {

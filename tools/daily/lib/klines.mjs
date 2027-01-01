@@ -1,4 +1,5 @@
-// klines.mjs — a month of published candles as rows, candles joined into longer ones, and a market cut at its holes.
+// klines.mjs — a month of published candles as rows, candles joined into longer ones, and a market cut at its holes
+// (and, for one that shuts at the weekend, run on across it).
 // A candle here is { t, o, h, l, c, v } with t the start in milliseconds.
 
 export const MIN15 = 15 * 60 * 1000;
@@ -43,14 +44,27 @@ export function join(rows, from, len) {
   return out;
 }
 
-// Stretches without a hole: candle i of a stretch begins at its first candle's time + i * len.
-export function stretches(rows, len) {
+// Saturday and Sunday, UTC: the days a stock or a commodity is shut. Their perpetuals still print candles then, a tenth
+// as tall as the week's, and no chart of such a market draws them.
+export const weekend = (t) => {
+  const d = new Date(t).getUTCDay();
+  return d === 0 || d === 6;
+};
+
+// Stretches without a hole: candle i of a stretch follows candle i - 1 by `len`. With `closed`, the candles of closed
+// time are left out and a stretch runs on across it, so Friday's last candle is followed by Monday's first.
+export function stretches(rows, len, closed = null) {
   const out = [];
   let cur = [];
   for (const r of rows) {
-    if (cur.length && r.t !== cur[cur.length - 1].t + len) {
-      out.push(cur);
-      cur = [];
+    if (closed && closed(r.t)) continue;
+    if (cur.length) {
+      let next = cur[cur.length - 1].t + len;
+      while (closed && closed(next) && next < r.t) next += len;
+      if (r.t !== next) {
+        out.push(cur);
+        cur = [];
+      }
     }
     cur.push(r);
   }

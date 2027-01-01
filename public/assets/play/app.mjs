@@ -1,10 +1,11 @@
 // app.mjs — the 7tics daily on the page: the lobby with the year, a round (choose, plan, play, result) and the day's
 // result. The rules are engine.mjs's; this file only moves between screens, keeps the record and makes the noise.
 import * as E from './engine.mjs';
-import { Chart } from './chart.mjs';
+import { Chart, setPalette } from './chart.mjs';
 import * as FX from './fx.mjs';
 import * as Store from './store.mjs';
 import { shareCard } from './card.mjs';
+import { alpha, nextSkin, palette, setSkin } from './theme.mjs';
 
 const $ = (id) => document.getElementById(id);
 const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -60,23 +61,25 @@ function toast(text) {
   toastTimer = setTimeout(() => (t.hidden = true), 2200);
 }
 
-// The bot's face. mood: idle, smug, sad, wow.
+// The bot's face. mood: idle, smug, sad, wow. Its colours are the skin's, so they are given as CSS variables.
+let faces = 0;
 function botFace(mood = 'idle') {
-  const eye = mood === 'sad' ? '#ff4d8d' : '#b8ff3b';
+  const id = `botg${++faces}`, eye = mood === 'sad' ? 'var(--down)' : 'var(--up)', lip = '#fff7e6';
+  const big = mood === 'wow';
   const eyes = mood === 'smug'
-    ? `<ellipse class="eye" cx="24" cy="32" rx="4.5" ry="5.5" fill="${eye}"/><path d="M35 32 q5 -5 10 0" fill="none" stroke="${eye}" stroke-width="3.2" stroke-linecap="round"/>`
+    ? `<ellipse class="eye" cx="24" cy="32" rx="4.5" ry="5.5" style="fill:${eye}"/><path d="M35 32 q5 -5 10 0" fill="none" style="stroke:${eye}" stroke-width="3.2" stroke-linecap="round"/>`
     : mood === 'sad'
-      ? `<path d="M19 33 q5 -5 10 0M35 33 q5 -5 10 0" fill="none" stroke="${eye}" stroke-width="3.2" stroke-linecap="round"/><path d="M27 37 q-1.5 4 0 6" stroke="#4de3ff" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
-      : `<ellipse class="eye" cx="24" cy="32" rx="${mood === 'wow' ? 5.5 : 4.5}" ry="${mood === 'wow' ? 6.5 : 5.5}" fill="${eye}"/><ellipse class="eye" cx="40" cy="32" rx="${mood === 'wow' ? 5.5 : 4.5}" ry="${mood === 'wow' ? 6.5 : 5.5}" fill="${eye}"/>`;
-  const mouth = mood === 'smug' ? '<path d="M24 43 q9 7 17 -2" fill="none" stroke="#fff7e6" stroke-width="3" stroke-linecap="round"/>'
-    : mood === 'sad' ? '<path d="M25 46 q7 -6 14 0" fill="none" stroke="#fff7e6" stroke-width="3" stroke-linecap="round"/>'
-      : mood === 'wow' ? '<ellipse cx="32" cy="45" rx="3.5" ry="4" fill="#fff7e6"/>'
-        : '<path d="M25 43 q7 5 14 0" fill="none" stroke="#fff7e6" stroke-width="3" stroke-linecap="round"/>';
-  return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bg${mood}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ff0ff"/><stop offset="1" stop-color="#8b5cff"/></linearGradient></defs>
-<path d="M32 12V5" stroke="#fff7e6" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="4.5" r="4" fill="#ffd84a"/>
-<rect x="2" y="27" width="7" height="13" rx="3.5" fill="#5a2fd6"/><rect x="55" y="27" width="7" height="13" rx="3.5" fill="#5a2fd6"/>
-<rect x="7" y="11" width="50" height="46" rx="17" fill="#5a2fd6"/><rect x="7" y="8" width="50" height="46" rx="17" fill="url(#bg${mood})"/>
-<rect x="13" y="19" width="38" height="31" rx="12" fill="#0b0918"/>${eyes}${mouth}</svg>`;
+      ? `<path d="M19 33 q5 -5 10 0M35 33 q5 -5 10 0" fill="none" style="stroke:${eye}" stroke-width="3.2" stroke-linecap="round"/><path d="M27 37 q-1.5 4 0 6" style="stroke:var(--info)" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+      : `<ellipse class="eye" cx="24" cy="32" rx="${big ? 5.5 : 4.5}" ry="${big ? 6.5 : 5.5}" style="fill:${eye}"/><ellipse class="eye" cx="40" cy="32" rx="${big ? 5.5 : 4.5}" ry="${big ? 6.5 : 5.5}" style="fill:${eye}"/>`;
+  const mouth = mood === 'smug' ? `<path d="M24 43 q9 7 17 -2" fill="none" stroke="${lip}" stroke-width="3" stroke-linecap="round"/>`
+    : mood === 'sad' ? `<path d="M25 46 q7 -6 14 0" fill="none" stroke="${lip}" stroke-width="3" stroke-linecap="round"/>`
+      : big ? `<ellipse cx="32" cy="45" rx="3.5" ry="4" fill="${lip}"/>`
+        : `<path d="M25 43 q7 5 14 0" fill="none" stroke="${lip}" stroke-width="3" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--info)"/><stop offset="1" style="stop-color:var(--pop)"/></linearGradient></defs>
+<path d="M32 12V5" style="stroke:var(--pop-d)" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="4.5" r="4" style="fill:var(--hot)"/>
+<rect x="2" y="27" width="7" height="13" rx="3.5" style="fill:var(--pop-d)"/><rect x="55" y="27" width="7" height="13" rx="3.5" style="fill:var(--pop-d)"/>
+<rect x="7" y="11" width="50" height="46" rx="17" style="fill:var(--pop-d)"/><rect x="7" y="8" width="50" height="46" rx="17" fill="url(#${id})"/>
+<rect x="13" y="19" width="38" height="31" rx="12" fill="#0b0a09"/>${eyes}${mouth}</svg>`;
 }
 const setBot = (el, mood) => {
   el.innerHTML = botFace(mood);
@@ -226,6 +229,7 @@ function startRound(i) {
   S.fast = false;
   const round = S.set.rounds[i];
   show('round');
+  setPalette(palette());
   chart ??= new Chart($('chart'), { onPlan: (p) => (($('bubble').hidden = true), planChanged(p)), onSnap: () => (FX.sfx.snap(), FX.buzz(6)) });
   chart.resize();
   chart.setRound(round);
@@ -414,7 +418,7 @@ function showResult() {
     $('rv-when').textContent = `· ${prettyRange(t.from, t.to)}`;
   });
   FX.sfx.reveal();
-  const twist = [t.flip ? 'plot twist: you saw it upside down 🙃' : '', t.note ? `this was during ${t.note}` : ''].filter(Boolean).join(' · ');
+  const twist = [t.kind === 'tradfi' ? 'tradfi: the weekend is not drawn' : '', t.flip ? 'plot twist: you saw it upside down 🙃' : '', t.note ? `this was during ${t.note}` : ''].filter(Boolean).join(' · ');
   $('rv-twist').hidden = !twist;
   $('rv-twist').textContent = twist;
 
@@ -467,9 +471,10 @@ function spark(cv, round, res) {
     for (let i = from; i <= to; i++) g[i === from ? 'moveTo' : 'lineTo'](x(i), y(c[i]));
     g.stroke();
   };
-  line(0, round.hist - 1, 'rgba(246,242,255,0.45)');
-  line(round.hist - 1, c.length - 1, res.skipped ? '#fff7e6' : res.r > 0 ? '#b8ff3b' : '#ff4d8d');
-  g.fillStyle = '#ffd84a';
+  const P = palette();
+  line(0, round.hist - 1, alpha(P.text, 0.45));
+  line(round.hist - 1, c.length - 1, res.skipped ? P.neutral : res.r > 0 ? P.upT : P.downT);
+  g.fillStyle = P.hot;
   g.beginPath();
   g.arc(x(round.hist - 1), y(c[round.hist - 1]), 3, 0, 6.3);
   g.fill();
@@ -500,7 +505,7 @@ function showSummary(fresh = false) {
     const x = r.rounds[i], tr = round.truth, b = r.bots[i];
     const m = E.roundMark(x);
     return `<li><canvas data-spark="${i}"></canvas><div class="what"><b>${nameOf(tr)}</b>
-<span>${round.tf} · ${prettyRange(tr.from, tr.to)}${tr.flip ? ' · upside down' : ''}${tr.note ? ` · ${tr.note}` : ''}</span></div>
+<span>${round.tf}${tr.kind === 'tradfi' ? ' · tradfi' : ''} · ${prettyRange(tr.from, tr.to)}${tr.flip ? ' · upside down' : ''}${tr.note ? ` · ${tr.note}` : ''}</span></div>
 <div class="r ${m}">${x.skipped ? 'skip' : E.fmtR(x.r)}<small>bot ${b == null ? 'sat out' : E.fmtR(b)}</small></div></li>`;
   }).join('');
   document.querySelectorAll('[data-spark]').forEach((cv) => spark(cv, set.rounds[cv.dataset.spark], r.rounds[cv.dataset.spark]));
@@ -554,6 +559,16 @@ async function saveCard() {
 
 function wire() {
   $('play').addEventListener('click', enter);
+  $('skin').addEventListener('click', () => {
+    const to = setSkin(nextSkin());
+    setPalette(palette());
+    document.querySelectorAll('[data-spark]').forEach((cv) => {
+      const r = S.store.days[S.date]?.rounds[cv.dataset.spark];
+      if (r && S.set) spark(cv, S.set.rounds[cv.dataset.spark], r);
+    });
+    toast(`skin: ${to}`);
+    FX.sfx.tap();
+  });
   $('grid').addEventListener('click', (e) => {
     const d = e.target.closest('button[data-date]');
     if (!d) return;

@@ -2,12 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { HIST, PLAY, stratum } from '../public/assets/play/engine.mjs';
-import { MIN15, parseKlines, join, stretches } from '../tools/daily/lib/klines.mjs';
+import { MIN15, parseKlines, join, stretches, weekend } from '../tools/daily/lib/klines.mjs';
 import { LORE, NAMES } from '../tools/daily/lib/lore.mjs';
-import { GRID, TFS, candidates, disguise, pickYear } from '../tools/daily/lib/pick.mjs';
+import { GRID, SHARE, TFS, candidates, disguise, pickYear, weighted } from '../tools/daily/lib/pick.mjs';
 import { Rng, seedOf } from '../tools/daily/lib/rng.mjs';
 import { unzipOne } from '../tools/daily/lib/zip.mjs';
-import { COINS } from '../tools/daily/build.mjs';
+import { MARKETS } from '../tools/daily/build.mjs';
 
 // ---- rng
 
@@ -94,6 +94,23 @@ test('a market is cut at its holes', () => {
   assert.deepEqual(stretches([], MIN15), []);
 });
 
+test('a market that shuts at the weekend runs on from Friday\'s last candle to Monday\'s first', () => {
+  const H = 3600000, fri = Date.UTC(2026, 9, 2), rows = [];   // Friday 2 October 2026, hourly through Tuesday
+  for (let t = fri; t < fri + 5 * 86400000; t += H) rows.push({ t, o: 100, h: 101, l: 99, c: 100, v: 1 });
+  assert.ok(weekend(fri + 86400000) && weekend(fri + 2 * 86400000) && !weekend(fri) && !weekend(fri + 3 * 86400000));
+  const open = stretches(rows, H, weekend);
+  assert.equal(open.length, 1);
+  assert.equal(open[0].length, 3 * 24);
+  assert.equal(open[0][23].t, fri + 23 * H);
+  assert.equal(open[0][24].t, fri + 3 * 86400000);            // Monday 00:00 follows Friday 23:00
+  assert.ok(open[0].every((r) => !weekend(r.t)));
+  // A hole in the week still cuts it, and so does a missing Monday morning.
+  assert.equal(stretches(rows.filter((r) => r.t !== fri + 5 * H), H, weekend).length, 2);
+  assert.equal(stretches(rows.filter((r) => r.t !== fri + 3 * 86400000), H, weekend).length, 2);
+  // Without the rule the weekend is part of the market.
+  assert.equal(stretches(rows, H)[0].length, 5 * 24);
+});
+
 // ---- the pick
 
 // A market that moves: a walk from the seed, with no hole, starting `t0`.
@@ -138,7 +155,7 @@ test('the disguise: nothing of the market is left in the candles, and upside dow
   const real = rows[c.at + 10].c / rows[c.at - 1].c;
   assert.ok(Math.abs(up.bars[HIST + 10][3] / level - real) < 1e-4);
   assert.ok(Math.abs(down.bars[HIST + 10][3] / level - 1 / real) < 1e-4);
-  assert.deepEqual(up.truth, { coin: 'BTC', name: 'Bitcoin', from: new Date(rows[c.at].t).toISOString().slice(0, 16) + 'Z', to: new Date(rows[c.at + PLAY - 1].t + tf.ms).toISOString().slice(0, 16) + 'Z', flip: false });
+  assert.deepEqual(up.truth, { coin: 'BTC', name: 'Bitcoin', kind: 'crypto', from: new Date(rows[c.at].t).toISOString().slice(0, 16) + 'Z', to: new Date(rows[c.at + PLAY - 1].t + tf.ms).toISOString().slice(0, 16) + 'Z', flip: false });
   assert.equal(down.truth.flip, true);
   assert.ok(!JSON.stringify(up.bars).includes('BTC'));
   // Volume is against the usual of the history.
@@ -153,6 +170,25 @@ test('a note is attached when the played candles fall on a remembered day, and o
   assert.equal(disguise(on, false, new Rng(1n), NAMES, LORE).truth.note, 'the week ftx collapsed');
   const off = all.find((x) => rows[x.at].t > Date.UTC(2022, 10, 14));
   assert.equal(disguise(off, false, new Rng(1n), NAMES, LORE).truth.note, undefined);
+  // A crypto day is no note for a stock.
+  const stock = disguise({ ...on, coin: 'NVDA', kind: 'tradfi' }, false, new Rng(1n), NAMES, LORE).truth;
+  assert.equal(stock.kind, 'tradfi');
+  assert.equal(stock.name, 'Nvidia');
+  assert.equal(stock.note, undefined);
+});
+
+test('the order markets are tried in: all of them, the heavy ones first more often, the same for the same seed', () => {
+  const coins = ['A', 'B', 'C', 'D'], w = { A: 12, B: 1, C: 1, D: 1 };
+  const first = { A: 0, B: 0, C: 0, D: 0 }, rng = new Rng(5n);
+  for (let i = 0; i < 600; i++) {
+    const o = weighted(rng, coins, (c) => w[c]);
+    assert.deepEqual([...o].sort(), coins);
+    first[o[0]] += 1;
+  }
+  assert.ok(first.A > 420 && first.A < 540, `A first ${first.A} times of 600`);   // 12 of 15 is 480
+  assert.ok(first.B > 15 && first.C > 15 && first.D > 15);
+  assert.deepEqual(weighted(new Rng(9n), coins, (c) => w[c]), weighted(new Rng(9n), coins, (c) => w[c]));
+  assert.deepEqual(coins, ['A', 'B', 'C', 'D']);   // the list given is left alone
 });
 
 test('a year: three rounds a day on three coins, 15m then 1h then 4h, and no two rounds of a coin share a candle', () => {
@@ -185,14 +221,42 @@ test('a year: three rounds a day on three coins, 15m then 1h then 4h, and no two
   assert.notDeepEqual(pickYear({ ...ask, seed: seedOf('another year') }).days, days);
 });
 
+test('a year leans to the heavy markets, and no timeframe takes more of a market than its share', () => {
+  const coins = { BTC: 9, SOL: 1, XRP: 1, ADA: 1, NVDA: 3 };
+  const series = Object.entries(coins).flatMap(([coin, weight], k) => {
+    const kind = coin === 'NVDA' ? 'tradfi' : 'crypto';
+    const rows = market(BigInt(30 + k), 30000, Date.UTC(2021, 0, 4));
+    return TFS.map((tf) => ({ coin, kind, weight, tf: tf.id, first: rows[0].t, stretches: stretches(join(rows, MIN15, tf.ms), tf.ms, kind === 'tradfi' ? weekend : null) }));
+  });
+  const { days, stats } = pickYear({ series, seed: seedOf('a weighted year'), days: 24, names: NAMES, lore: LORE });
+  assert.ok(stats.byCoin.BTC > stats.byCoin.SOL && stats.byCoin.BTC > stats.byCoin.XRP && stats.byCoin.BTC > stats.byCoin.ADA, JSON.stringify(stats.byCoin));
+  assert.equal(stats.byKind.crypto + stats.byKind.tradfi, 72);
+  assert.ok(stats.byKind.tradfi > 0);
+  // 30000 candles of 15 minutes are 312.5 days; a 4h round is 26 of them, so 60% is 7 rounds, and 25% is 12 of 1h.
+  const count = (coin, tf) => days.flat().filter((r) => r.truth.coin === coin && r.tf === tf).length;
+  assert.equal(SHARE['4h'], 0.6);
+  assert.ok(count('BTC', '4h') <= 7, `BTC at 4h: ${count('BTC', '4h')}`);
+  assert.ok(count('BTC', '1h') <= 12, `BTC at 1h: ${count('BTC', '1h')}`);
+  for (const r of days.flat()) assert.equal(r.truth.kind, r.truth.coin === 'NVDA' ? 'tradfi' : 'crypto');
+  assert.throws(() => pickYear({ series: series.map((x) => ({ ...x, weight: 0.5 })), seed: 1n, days: 1 }), /whole number/);
+});
+
 test('a history that holds too little is an error, not a short year', () => {
   const rows = market(5n, 3000);
   const series = TFS.map((tf) => ({ coin: 'BTC', tf: tf.id, first: rows[0].t, stretches: stretches(join(rows, MIN15, tf.ms), tf.ms) }));
   assert.throws(() => pickYear({ series, seed: 1n, days: 2 }), /holds too little/);
 });
 
-test('every coin of the build has a name for the reveal, and the remembered days are in order', () => {
-  for (const coin of Object.keys(COINS)) assert.ok(NAMES[coin], coin);
+test('every market of the build has a name for the reveal, none is a meme coin, and the remembered days are in order', () => {
+  for (const [coin, m] of Object.entries(MARKETS)) {
+    assert.ok(NAMES[coin], coin);
+    assert.ok(['crypto', 'tradfi'].includes(m.kind) && Number.isInteger(m.weight) && m.weight > 0 && /^\d{4}-\d\d$/.test(m.from), coin);
+  }
+  for (const meme of ['DOGE', 'PEPE', 'SHIB', 'WIF', 'BONK', 'FLOKI', 'FARTCOIN', 'TRUMP', 'PENGU', 'POPCAT']) {
+    assert.ok(!(meme in MARKETS) && !Object.values(MARKETS).some((m) => m.symbol.includes(meme)), meme);
+  }
+  for (const focus of ['BTC', 'ETH', 'HYPE']) assert.ok(MARKETS[focus].weight >= 3 * MARKETS.LINK.weight, focus);
+  assert.ok(Object.values(MARKETS).filter((m) => m.kind === 'tradfi').length >= 10);
   for (let i = 0; i < LORE.length; i++) {
     assert.ok(LORE[i].from <= LORE[i].to);
     if (i) assert.ok(LORE[i - 1].to < LORE[i].from);

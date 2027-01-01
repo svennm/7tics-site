@@ -1,6 +1,6 @@
 // lore.mjs — days the whole market remembers, for the reveal: "this was during ...". Dates are UTC and inclusive. A note
 // is attached after a chart is picked and is never read by the rule that picks it. Each line states when a chart was,
-// nothing about what the market did.
+// nothing about what the market did. A note is for crypto charts unless it says `kind: 'tradfi'`.
 export const LORE = [
   { from: '2020-03-12', to: '2020-03-13', text: 'the covid crash of march 2020' },
   { from: '2020-05-11', to: '2020-05-11', text: "bitcoin's third halving" },
@@ -26,8 +26,12 @@ export const LORE = [
   { from: '2025-10-10', to: '2025-10-11', text: 'the october 10, 2025 liquidation cascade' },
 ];
 
-// What a coin is called at the reveal.
+// What a market is called at the reveal. Where the name is the id in other letters (Gold, GOLD) it is shown once.
 export const NAMES = {
-  BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP', BNB: 'BNB', DOGE: 'Dogecoin', ADA: 'Cardano', LINK: 'Chainlink',
-  AVAX: 'Avalanche', LTC: 'Litecoin', SUI: 'Sui', PEPE: 'Pepe', SHIB: 'Shiba Inu', WIF: 'dogwifhat', HYPE: 'Hyperliquid', TON: 'Toncoin',
+  BTC: 'Bitcoin', ETH: 'Ethereum', HYPE: 'Hyperliquid',
+  SOL: 'Solana', XRP: 'XRP', BNB: 'BNB', LINK: 'Chainlink', AVAX: 'Avalanche', LTC: 'Litecoin', ADA: 'Cardano', SUI: 'Sui',
+  TON: 'Toncoin', AAVE: 'Aave', UNI: 'Uniswap', BCH: 'Bitcoin Cash',
+  GOLD: 'Gold', SILVER: 'Silver', COPPER: 'Copper', WTI: 'Crude oil', NATGAS: 'Natural gas', QQQ: 'Nasdaq 100', SPY: 'S&P 500',
+  NVDA: 'Nvidia', TSLA: 'Tesla', AAPL: 'Apple', MSFT: 'Microsoft', GOOGL: 'Alphabet', AMZN: 'Amazon', META: 'Meta',
+  MSTR: 'Strategy', COIN: 'Coinbase', AMD: 'AMD', MU: 'Micron', PLTR: 'Palantir', INTC: 'Intel', AVGO: 'Broadcom', TSM: 'TSMC',
 };

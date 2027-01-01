@@ -32,6 +32,13 @@ everyone; a day starts at the player's own midnight.
   shown. The same seed and the same history give the same year.
 - `tools/daily/lib/lore.mjs` — the dated notes shown at the reveal ("the week ftx collapsed"). Edit freely; they are
   attached after the pick and never change which charts are chosen.
+- The markets are the `MARKETS` list in `tools/daily/build.mjs`: BTC, ETH and HYPE, other liquid crypto, and Binance's
+  TradFi perpetuals (gold, silver, copper, crude oil, natural gas, QQQ, SPY and large stocks). No meme coins. Each
+  has a whole-number `weight`: how often it comes first when a round is picked. A TradFi chart is drawn without
+  Saturday and Sunday (UTC), when those contracts barely trade; its `truth.kind` is `tradfi`.
+- `public/assets/play/play.css` holds every colour, as tokens, in three skins (`gold`, the default, `ocean`,
+  `paper`). The palette button in the top bar cycles them; `/play?skin=ocean` opens one. `theme.mjs` hands the same
+  tokens to the chart, the share card and the confetti.
 - Records (streak, results) are kept in the browser's `localStorage`. There are no accounts.
 
 Build a year (about three minutes the first time; downloads are cached in `tools/daily/.cache`):

@@ -2,7 +2,7 @@
   "v": 1,
   "year": 2027,
   "seed": "7tics daily 2027",
-  "rule": 1,
+  "rule": 2,
   "sets": 366,
   "rounds": 1098,
   "hist": 96,
@@ -12,140 +12,373 @@
   "coins": {
     "BTC": {
       "symbol": "BTCUSDT",
+      "kind": "crypto",
+      "weight": 50,
       "first": "2020-01",
       "last": "2026-11",
       "months": 83
     },
     "ETH": {
       "symbol": "ETHUSDT",
+      "kind": "crypto",
+      "weight": 44,
       "first": "2020-01",
       "last": "2026-11",
       "months": 83
     },
+    "HYPE": {
+      "symbol": "HYPEUSDT",
+      "kind": "crypto",
+      "weight": 40,
+      "first": "2025-05",
+      "last": "2026-11",
+      "months": 19
+    },
     "SOL": {
       "symbol": "SOLUSDT",
+      "kind": "crypto",
+      "weight": 14,
       "first": "2020-09",
       "last": "2026-11",
       "months": 75
     },
     "XRP": {
       "symbol": "XRPUSDT",
+      "kind": "crypto",
+      "weight": 10,
       "first": "2020-01",
       "last": "2026-11",
       "months": 83
     },
     "BNB": {
       "symbol": "BNBUSDT",
+      "kind": "crypto",
+      "weight": 8,
       "first": "2020-02",
       "last": "2026-11",
       "months": 82
     },
-    "DOGE": {
-      "symbol": "DOGEUSDT",
-      "first": "2020-07",
-      "last": "2026-11",
-      "months": 77
-    },
-    "ADA": {
-      "symbol": "ADAUSDT",
-      "first": "2020-01",
-      "last": "2026-11",
-      "months": 83
-    },
     "LINK": {
       "symbol": "LINKUSDT",
+      "kind": "crypto",
+      "weight": 4,
       "first": "2020-01",
       "last": "2026-11",
       "months": 83
     },
     "AVAX": {
       "symbol": "AVAXUSDT",
+      "kind": "crypto",
+      "weight": 4,
       "first": "2020-09",
       "last": "2026-11",
       "months": 75
     },
+    "SUI": {
+      "symbol": "SUIUSDT",
+      "kind": "crypto",
+      "weight": 4,
+      "first": "2023-05",
+      "last": "2026-11",
+      "months": 43
+    },
+    "AAVE": {
+      "symbol": "AAVEUSDT",
+      "kind": "crypto",
+      "weight": 4,
+      "first": "2020-10",
+      "last": "2026-11",
+      "months": 74
+    },
     "LTC": {
       "symbol": "LTCUSDT",
+      "kind": "crypto",
+      "weight": 4,
       "first": "2020-01",
       "last": "2026-11",
       "months": 83
     },
-    "SUI": {
-      "symbol": "SUIUSDT",
-      "first": "2023-05",
+    "ADA": {
+      "symbol": "ADAUSDT",
+      "kind": "crypto",
+      "weight": 4,
+      "first": "2020-01",
       "last": "2026-11",
-      "months": 43
+      "months": 83
     },
-    "PEPE": {
-      "symbol": "1000PEPEUSDT",
-      "first": "2023-05",
+    "BCH": {
+      "symbol": "BCHUSDT",
+      "kind": "crypto",
+      "weight": 4,
+      "first": "2020-01",
       "last": "2026-11",
-      "months": 43
-    },
-    "SHIB": {
-      "symbol": "1000SHIBUSDT",
-      "first": "2021-05",
-      "last": "2026-11",
-      "months": 67
-    },
-    "WIF": {
-      "symbol": "WIFUSDT",
-      "first": "2024-01",
-      "last": "2026-11",
-      "months": 35
-    },
-    "HYPE": {
-      "symbol": "HYPEUSDT",
-      "first": "2025-05",
-      "last": "2026-11",
-      "months": 19
+      "months": 83
     },
     "TON": {
       "symbol": "TONUSDT",
+      "kind": "crypto",
+      "weight": 4,
       "first": "2024-03",
       "last": "2026-11",
       "months": 33
+    },
+    "UNI": {
+      "symbol": "UNIUSDT",
+      "kind": "crypto",
+      "weight": 4,
+      "first": "2020-09",
+      "last": "2026-11",
+      "months": 75
+    },
+    "GOLD": {
+      "symbol": "XAUUSDT",
+      "kind": "tradfi",
+      "weight": 16,
+      "first": "2025-12",
+      "last": "2026-11",
+      "months": 12
+    },
+    "SILVER": {
+      "symbol": "XAGUSDT",
+      "kind": "tradfi",
+      "weight": 9,
+      "first": "2026-01",
+      "last": "2026-11",
+      "months": 11
+    },
+    "COPPER": {
+      "symbol": "COPPERUSDT",
+      "kind": "tradfi",
+      "weight": 4,
+      "first": "2026-03",
+      "last": "2026-11",
+      "months": 9
+    },
+    "WTI": {
+      "symbol": "CLUSDT",
+      "kind": "tradfi",
+      "weight": 9,
+      "first": "2026-04",
+      "last": "2026-11",
+      "months": 8
+    },
+    "NATGAS": {
+      "symbol": "NATGASUSDT",
+      "kind": "tradfi",
+      "weight": 5,
+      "first": "2026-04",
+      "last": "2026-11",
+      "months": 8
+    },
+    "QQQ": {
+      "symbol": "QQQUSDT",
+      "kind": "tradfi",
+      "weight": 11,
+      "first": "2026-04",
+      "last": "2026-11",
+      "months": 8
+    },
+    "SPY": {
+      "symbol": "SPYUSDT",
+      "kind": "tradfi",
+      "weight": 11,
+      "first": "2026-04",
+      "last": "2026-11",
+      "months": 8
+    },
+    "NVDA": {
+      "symbol": "NVDAUSDT",
+      "kind": "tradfi",
+      "weight": 12,
+      "first": "2026-03",
+      "last": "2026-11",
+      "months": 9
+    },
+    "TSLA": {
+      "symbol": "TSLAUSDT",
+      "kind": "tradfi",
+      "weight": 12,
+      "first": "2026-01",
+      "last": "2026-11",
+      "months": 11
+    },
+    "AAPL": {
+      "symbol": "AAPLUSDT",
+      "kind": "tradfi",
+      "weight": 7,
+      "first": "2026-04",
+      "last": "2026-11",
+      "months": 8
+    },
+    "GOOGL": {
+      "symbol": "GOOGLUSDT",
+      "kind": "tradfi",
+      "weight": 7,
+      "first": "2026-03",
+      "last": "2026-11",
+      "months": 9
+    },
+    "MSFT": {
+      "symbol": "MSFTUSDT",
+      "kind": "tradfi",
+      "weight": 6,
+      "first": "2026-04",
+      "last": "2026-11",
+      "months": 8
+    },
+    "AMZN": {
+      "symbol": "AMZNUSDT",
+      "kind": "tradfi",
+      "weight": 6,
+      "first": "2026-02",
+      "last": "2026-11",
+      "months": 10
+    },
+    "META": {
+      "symbol": "METAUSDT",
+      "kind": "tradfi",
+      "weight": 6,
+      "first": "2026-03",
+      "last": "2026-11",
+      "months": 9
+    },
+    "MSTR": {
+      "symbol": "MSTRUSDT",
+      "kind": "tradfi",
+      "weight": 5,
+      "first": "2026-02",
+      "last": "2026-11",
+      "months": 10
+    },
+    "COIN": {
+      "symbol": "COINUSDT",
+      "kind": "tradfi",
+      "weight": 5,
+      "first": "2026-02",
+      "last": "2026-11",
+      "months": 10
+    },
+    "AMD": {
+      "symbol": "AMDUSDT",
+      "kind": "tradfi",
+      "weight": 5,
+      "first": "2026-05",
+      "last": "2026-11",
+      "months": 7
+    },
+    "MU": {
+      "symbol": "MUUSDT",
+      "kind": "tradfi",
+      "weight": 4,
+      "first": "2026-04",
+      "last": "2026-11",
+      "months": 8
+    },
+    "PLTR": {
+      "symbol": "PLTRUSDT",
+      "kind": "tradfi",
+      "weight": 4,
+      "first": "2026-02",
+      "last": "2026-11",
+      "months": 10
+    },
+    "INTC": {
+      "symbol": "INTCUSDT",
+      "kind": "tradfi",
+      "weight": 4,
+      "first": "2026-02",
+      "last": "2026-11",
+      "months": 10
+    },
+    "AVGO": {
+      "symbol": "AVGOUSDT",
+      "kind": "tradfi",
+      "weight": 4,
+      "first": "2026-04",
+      "last": "2026-11",
+      "months": 8
+    },
+    "TSM": {
+      "symbol": "TSMUSDT",
+      "kind": "tradfi",
+      "weight": 4,
+      "first": "2026-04",
+      "last": "2026-11",
+      "months": 8
     }
   },
   "byCoin": {
-    "SHIB": 63,
-    "TON": 50,
-    "DOGE": 65,
-    "BNB": 68,
-    "SOL": 76,
-    "XRP": 73,
-    "PEPE": 79,
-    "SUI": 87,
-    "HYPE": 52,
-    "BTC": 50,
-    "ETH": 74,
-    "ADA": 63,
-    "LTC": 81,
-    "LINK": 72,
-    "WIF": 69,
-    "AVAX": 76
+    "SUI": 21,
+    "NVDA": 19,
+    "MSFT": 19,
+    "SOL": 63,
+    "XRP": 37,
+    "WTI": 20,
+    "BTC": 160,
+    "AAPL": 21,
+    "LTC": 23,
+    "ETH": 155,
+    "HYPE": 66,
+    "TSLA": 24,
+    "AAVE": 22,
+    "GOLD": 30,
+    "PLTR": 9,
+    "AMZN": 17,
+    "GOOGL": 16,
+    "SPY": 19,
+    "MSTR": 18,
+    "INTC": 14,
+    "QQQ": 27,
+    "SILVER": 22,
+    "NATGAS": 14,
+    "AVAX": 16,
+    "LINK": 27,
+    "TSM": 13,
+    "TON": 20,
+    "COPPER": 16,
+    "BNB": 34,
+    "COIN": 15,
+    "UNI": 18,
+    "AMD": 15,
+    "MU": 13,
+    "BCH": 21,
+    "META": 18,
+    "ADA": 22,
+    "AVGO": 14
+  },
+  "byKind": {
+    "crypto": 705,
+    "tradfi": 393
   },
   "byTf": {
     "4h": 366,
     "1h": 366,
     "15m": 366
   },
-  "byStratum": {
-    "fast/down": 130,
-    "fast/up": 137,
-    "normal/up": 120,
-    "normal/flat": 117,
-    "normal/down": 129,
-    "calm/up": 109,
-    "calm/flat": 118,
-    "fast/flat": 125,
-    "calm/down": 113
+  "byTfKind": {
+    "4h crypto": 283,
+    "4h tradfi": 83,
+    "1h crypto": 234,
+    "1h tradfi": 132,
+    "15m crypto": 188,
+    "15m tradfi": 178
   },
-  "flips": 554,
+  "byStratum": {
+    "calm/flat": 115,
+    "calm/up": 100,
+    "normal/up": 130,
+    "normal/down": 150,
+    "normal/flat": 164,
+    "calm/down": 112,
+    "fast/down": 108,
+    "fast/flat": 97,
+    "fast/up": 122
+  },
+  "flips": 534,
   "bot": {
-    "trades": 738,
-    "satOut": 360,
-    "wins": 289,
-    "total": 0.03
+    "trades": 721,
+    "satOut": 377,
+    "wins": 257,
+    "total": -18.62
   }
 }

@@ -5,15 +5,19 @@
 // the winning side moves the target, and a touch near a line picks it up where it is.
 import { MAX_TARGET_R, clampStop, clampTarget, entryOf, fmtPx, history, planR, swings, typicalBar } from './engine.mjs';
 import { calm } from './fx.mjs';
+import { alpha } from './theme.mjs';
 
 const GUTTER = 9;      // empty candle slots between the newest candle and the axis
 const GRAB = 26;       // px: a touch this near a line picks it up without moving it
 const SNAP = 7;        // px: a dragged line within this of a level rests on it
-const C = {
-  up: '#b8ff3b', upHi: '#e2ffa1', down: '#ff4d8d', downHi: '#ffa3c4', gold: '#ffd84a', ink: '#0b0b12', text: '#f4f1ea',
-  dim: 'rgba(244,241,234,0.55)', faint: 'rgba(244,241,234,0.28)', grid: 'rgba(244,241,234,0.07)', vol: 'rgba(139,92,255,0.42)',
-  violet: '#8b5cff', cyan: '#4de3ff',
-};
+// The colours, from the skin that is on: setPalette() fills them in before anything is drawn.
+const C = {};
+export function setPalette(p) {
+  Object.assign(C, {
+    up: p.up, upHi: p.upHi, down: p.down, downHi: p.downHi, gold: p.hot, ink: p.ink, text: p.text, bg: p.bg,
+    dim: alpha(p.text, 0.58), faint: alpha(p.text, 0.3), grid: p.grid, vol: p.vol, cyan: p.info,
+  });
+}
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
 const sgn = (side) => (side === 'long' ? 1 : -1);
 
@@ -313,7 +317,7 @@ export class Chart {
       this.labels.push({ y, text: fmtPx(p) });
     }
     // The axis strip, and along the bottom how many candles back a place is: the chart has no dates.
-    g.strokeStyle = 'rgba(244,241,234,0.12)';
+    g.strokeStyle = alpha(C.text, 0.12);
     g.beginPath();
     g.moveTo(this.plotR + 0.5, 0);
     g.lineTo(this.plotR + 0.5, this.H);
@@ -348,10 +352,10 @@ export class Chart {
   zones(g) {
     const p = this.plan, x0 = Math.max(this.plotL, this.xOf(this.round.hist - 0.5)), x1 = this.plotR;
     const ye = this.yOf(p.entry), ys = this.yOf(p.stop), yt = this.yOf(p.target);
-    const band = (ya, yb, rgb) => {
+    const band = (ya, yb, color) => {
       const top = Math.min(ya, yb), h = Math.abs(ya - yb), grad = g.createLinearGradient(0, ya, 0, yb);
-      grad.addColorStop(0, `rgba(${rgb},0.05)`);
-      grad.addColorStop(1, `rgba(${rgb},0.22)`);
+      grad.addColorStop(0, alpha(color, 0.05));
+      grad.addColorStop(1, alpha(color, 0.22));
       g.fillStyle = grad;
       g.fillRect(x0, top, x1 - x0, h);
     };
@@ -359,10 +363,10 @@ export class Chart {
     g.beginPath();
     g.rect(this.plotL, this.padT - 8, this.plotR - this.plotL, this.plotB - this.padT + 16);
     g.clip();
-    band(ye, yt, '184,255,59');
-    band(ye, ys, '255,77,141');
+    band(ye, yt, C.up);
+    band(ye, ys, C.down);
     // Stripes over the risk: it is what is paid for the idea.
-    g.strokeStyle = 'rgba(255,77,141,0.16)';
+    g.strokeStyle = alpha(C.down, 0.16);
     g.lineWidth = 1;
     g.beginPath();
     const top = Math.min(ye, ys), h = Math.abs(ye - ys);
@@ -413,7 +417,7 @@ export class Chart {
     if (this.mode !== 'choose') {
       const x = Math.round(this.xOf(r.hist - 0.5)) + 0.5;
       if (x > this.plotL && x < this.plotR) {
-        g.strokeStyle = 'rgba(255,216,74,0.5)';
+        g.strokeStyle = alpha(C.gold, 0.5);
         g.setLineDash([3, 4]);
         g.beginPath();
         g.moveTo(x, this.padT - 6);
@@ -515,7 +519,7 @@ export class Chart {
       g.fill();
       g.lineWidth = 1;
     };
-    const ye = line(p.entry, 'rgba(255,216,74,0.75)', 1, [5, 4]);
+    const ye = line(p.entry, alpha(C.gold, 0.75), 1, [5, 4]);
     const ys = line(p.stop, C.down, 2, []);
     const yt = line(p.target, C.up, 2, []);
     const wide = this.plotR - this.plotL > 420;
@@ -531,7 +535,7 @@ export class Chart {
   lastPrice(g, r, now) {
     const i = this.shown - 1, px = r.bars[i][3], y = Math.round(this.yOf(px)) + 0.5, x = this.xOf(i);
     if (!(this.plan && this.mode === 'play')) {
-      g.strokeStyle = 'rgba(255,216,74,0.45)';
+      g.strokeStyle = alpha(C.gold, 0.45);
       g.setLineDash([2, 4]);
       g.beginPath();
       g.moveTo(x, y);
@@ -539,11 +543,11 @@ export class Chart {
       g.stroke();
       g.setLineDash([]);
       this.tag(g, y, fmtPx(px), C.gold);
-    } else this.tag(g, y, fmtPx(px), C.text);
+    } else this.tag(g, y, fmtPx(px), C.text, C.bg);
     // The comet: where price is now.
     const beat = calm() ? 0 : (now / 900) % 1;
     g.save();
-    g.strokeStyle = `rgba(255,216,74,${0.7 * (1 - beat)})`;
+    g.strokeStyle = alpha(C.gold, 0.7 * (1 - beat));
     g.lineWidth = 2;
     g.beginPath();
     g.arc(x, y, 5 + beat * 12, 0, 6.3);
@@ -588,7 +592,7 @@ export class Chart {
       return [x0, y0, x1, y1];
     };
     if (this.bot && this.bot.plan) {
-      const [, , x1, y1] = path(this.bot.plan, this.bot, 'rgba(77,227,255,0.8)', [3, 4]);
+      const [, , x1, y1] = path(this.bot.plan, this.bot, alpha(C.cyan, 0.8), [3, 4]);
       dot(x1, y1, C.cyan, C.ink);
       this.pill(g, Math.min(this.plotR - 64, x1 + 10), y1 - 16, 'bot out', C.cyan);
     }
@@ -604,7 +608,7 @@ export class Chart {
   crosshair(g) {
     const { x, y } = this.cross;
     if (y < this.padT || y > this.plotB) return;
-    g.strokeStyle = 'rgba(244,241,234,0.35)';
+    g.strokeStyle = alpha(C.text, 0.35);
     g.setLineDash([4, 4]);
     g.beginPath();
     g.moveTo(this.plotL, Math.round(y) + 0.5);
@@ -613,6 +617,6 @@ export class Chart {
     g.lineTo(Math.round(x) + 0.5, this.H - this.timeH);
     g.stroke();
     g.setLineDash([]);
-    this.tag(g, y, fmtPx(this.pxAt(y)), 'rgba(244,241,234,0.92)');
+    this.tag(g, y, fmtPx(this.pxAt(y)), C.text, C.bg);
   }
 }

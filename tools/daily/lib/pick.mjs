@@ -2,13 +2,18 @@
 // a start is chosen by a seeded rule that reads only the candles before it (their kind: calm, normal or fast; rising,
 // falling or going nowhere), never what came after. A coin says which way up it is shown. The price is rescaled so the
 // last close before the start is a number between 40 and 400 that says nothing, volume is against the usual of the
-// history, and no time is kept. Within one coin no two rounds of the year share a candle, whatever their timeframe.
+// history, and no time is kept. Within one market no two rounds of the year share a candle, whatever their timeframe.
+// Which market a round is on is drawn by weight, so the year leans the way its maker wants (the majors, TradFi) without
+// any chart being chosen for what it did.
 import { HIST, PLAY, stratum, mirrored } from '../../../public/assets/play/engine.mjs';
 import { Rng } from './rng.mjs';
 
 export const GRID = 24;               // starts are looked at this many candles apart
 export const LISTING_DAYS = 7;        // a market's first week is left out: thin and wild
-export const RULE = 1;                // the version of this rule, written to the manifest
+export const RULE = 2;                // the version of this rule, written to the manifest
+// How much of a market's own history a timeframe may take. The longest is picked first and a 4h round is 26 days of
+// candles, so without this a young market would be spent on a handful of 4h rounds. 15m takes what is left.
+export const SHARE = { '4h': 0.6, '1h': 0.25 };
 export const TFS = [
   { id: '15m', ms: 15 * 60 * 1000 },
   { id: '1h', ms: 60 * 60 * 1000 },
@@ -21,13 +26,13 @@ export const stratumAt = (i) => ({ vol: VOLS[Math.floor(i / 3)], trend: TRENDS[i
 const bar = (r) => [r.o, r.h, r.l, r.c, r.v];
 
 // Every start on the grid with a whole window round it, by the kind of its history as stored.
-export function candidates(coin, tf, stretch, firstEver) {
+export function candidates(coin, tf, stretch, firstEver, kind = 'crypto') {
   const out = [];
   for (let at = HIST; at + PLAY <= stretch.length; at += GRID) {
     if (stretch[at - HIST].t < firstEver + LISTING_DAYS * 86400000) continue;
     const st = stratum(stretch.slice(at - HIST, at).map(bar));
     if (!st) continue;
-    out.push({ coin, tf: tf.id, stretch, at, t0: stretch[at - HIST].t, t1: stretch[at + PLAY - 1].t + tf.ms, stratum: st });
+    out.push({ coin, kind, tf: tf.id, stretch, at, t0: stretch[at - HIST].t, t1: stretch[at + PLAY - 1].t + tf.ms, stratum: st });
   }
   return out;
 }
@@ -46,30 +51,57 @@ export function disguise(c, flip, rng, names, lore) {
   const bars = rows.map((r) => [px(r.o), px(flip ? r.l : r.h), px(flip ? r.h : r.l), px(r.c), usual > 0 ? round2(r.v / usual) : 1]);
   const tfMs = TFS.find((t) => t.id === c.tf).ms;
   const from = rows[HIST].t, to = rows[rows.length - 1].t + tfMs;
-  const truth = { coin: c.coin, name: names[c.coin] ?? c.coin, from: iso(from), to: iso(to), flip };
-  const note = lore.find((e) => Date.parse(`${e.from}T00:00:00Z`) < to && Date.parse(`${e.to}T00:00:00Z`) + 86400000 > from);
+  const kind = c.kind ?? 'crypto';
+  const truth = { coin: c.coin, name: names[c.coin] ?? c.coin, kind, from: iso(from), to: iso(to), flip };
+  const note = lore.find((e) => (e.kind ?? 'crypto') === kind && Date.parse(`${e.from}T00:00:00Z`) < to && Date.parse(`${e.to}T00:00:00Z`) + 86400000 > from);
   if (note) truth.note = note.text;
   return { tf: c.tf, hist: HIST, bars, truth };
 }
 
-// A year: for each day three rounds, 15m, 1h and 4h, on three different coins. `series`: [{ coin, tf, stretches,
-// first }]. Returns { days: [[round, round, round], ...], stats }. Throws when the history holds too little.
-export function pickYear({ series, seed, days, names = {}, lore = [] }) {
+// The markets in the order they are tried for a round: drawn one at a time, each with a chance in proportion to its
+// weight. Whole numbers only, so the order is the same on every machine.
+export function weighted(rng, coins, weight) {
+  const left = coins.slice(), out = [];
+  let total = left.reduce((a, c) => a + weight(c), 0);
+  while (left.length) {
+    let r = rng.below(total), i = 0;
+    while (r >= weight(left[i])) r -= weight(left[i++]);
+    total -= weight(left[i]);
+    out.push(left.splice(i, 1)[0]);
+  }
+  return out;
+}
+
+// A year: for each day three rounds, 15m, 1h and 4h, on three different markets. `series`: [{ coin, tf, stretches,
+// first, weight = 1, kind = 'crypto' }]. Returns { days: [[round, round, round], ...], stats }. Throws when the history
+// holds too little.
+export function pickYear({ series, seed, days, names = {}, lore = [], share = SHARE }) {
   const rng = new Rng(seed);
   const used = new Map();   // coin -> [[t0, t1], ...] of every timeframe
   const free = (c) => !(used.get(c.coin) ?? []).some(([a, b]) => c.t0 < b && c.t1 > a);
   const picked = Array.from({ length: days }, () => [null, null, null]);
-  const stats = { byCoin: {}, byTf: {}, byStratum: {}, flips: 0 };
+  const stats = { byCoin: {}, byKind: {}, byTf: {}, byTfKind: {}, byStratum: {}, flips: 0 };
+  const weight = new Map(), kindOf = new Map(), span = new Map();   // span: a market's history, as time traded
+  for (const s of series) {
+    const w = s.weight ?? 1;
+    if (!Number.isInteger(w) || w < 1) throw new Error(`${s.coin}: a weight is a whole number, 1 or more`);
+    weight.set(s.coin, w);
+    kindOf.set(s.coin, s.kind ?? 'crypto');
+    const tf = TFS.find((t) => t.id === s.tf);
+    span.set(s.coin, Math.max(span.get(s.coin) ?? 0, s.stretches.reduce((a, st) => a + st.length * tf.ms, 0)));
+  }
 
   // The longest timeframe first: it needs the most room.
   for (const tf of [...TFS].reverse()) {
-    const slot = TFS.indexOf(tf);
+    const slot = TFS.indexOf(tf), each = (HIST + PLAY) * tf.ms;
     const pool = new Map();  // coin -> 9 lists, by the stored kind
+    const spent = new Map(); // coin -> the time this timeframe has taken of it
     for (const s of series.filter((x) => x.tf === tf.id)) {
       const by = Array.from({ length: 9 }, () => []);
-      for (const st of s.stretches) for (const c of candidates(s.coin, tf, st, s.first)) by[stratumIndex(c.stratum)].push(c);
+      for (const st of s.stretches) for (const c of candidates(s.coin, tf, st, s.first, kindOf.get(s.coin))) by[stratumIndex(c.stratum)].push(c);
       pool.set(s.coin, by);
     }
+    const room = (coin) => share[tf.id] === undefined || (spent.get(coin) ?? 0) + each <= share[tf.id] * span.get(coin);
     const draw = (list) => {  // one that shares no candle with what is taken; those that do are dropped for good
       while (list.length) {
         const i = rng.below(list.length), c = list[i];
@@ -82,8 +114,8 @@ export function pickYear({ series, seed, days, names = {}, lore = [] }) {
     for (let d = 0; d < days; d++) {
       const taken = new Set(picked[d].filter(Boolean).map((r) => r.truth.coin));
       let got = null;
-      for (const coin of rng.shuffle([...pool.keys()].sort())) {
-        if (taken.has(coin)) continue;
+      for (const coin of weighted(rng, [...pool.keys()].sort(), (c) => weight.get(c))) {
+        if (taken.has(coin) || !room(coin)) continue;
         const by = pool.get(coin);
         for (const seen of rng.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8])) {
           const flip = (rng.next() & 1n) === 1n;
@@ -103,11 +135,15 @@ export function pickYear({ series, seed, days, names = {}, lore = [] }) {
       const { c, flip, seen } = got;
       if (!used.has(c.coin)) used.set(c.coin, []);
       used.get(c.coin).push([c.t0, c.t1]);
+      spent.set(c.coin, (spent.get(c.coin) ?? 0) + each);
       picked[d][slot] = disguise(c, flip, new Rng(rng.next()), names, lore);
-      stats.byCoin[c.coin] = (stats.byCoin[c.coin] ?? 0) + 1;
-      stats.byTf[tf.id] = (stats.byTf[tf.id] ?? 0) + 1;
+      const bump = (o, k) => (o[k] = (o[k] ?? 0) + 1);
+      bump(stats.byCoin, c.coin);
+      bump(stats.byKind, c.kind);
+      bump(stats.byTf, tf.id);
+      bump(stats.byTfKind, `${tf.id} ${c.kind}`);
       const words = `${stratumAt(seen).vol}/${stratumAt(seen).trend}`;
-      stats.byStratum[words] = (stats.byStratum[words] ?? 0) + 1;
+      bump(stats.byStratum, words);
       if (flip) stats.flips += 1;
     }
   }

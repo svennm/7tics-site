@@ -1,11 +1,16 @@
 // fx.mjs — the loud parts: confetti, a count-up, text that decodes itself, and a few synthesized sounds. All of it
 // steps aside for a visitor who asked for less motion, and the sounds are off until switched on.
+import { palette } from './theme.mjs';
 export const calm = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-const COLORS = ['#b8ff3b', '#ffd84a', '#ff4d8d', '#8b5cff', '#4de3ff', '#ffffff'];
+
+const skinColors = () => {
+  const p = palette();
+  return [p.up, p.hot, p.down, p.pop, p.info, p.cream];
+};
 
 // A burst of paper from a point of the page (client coordinates).
-export function confetti(x, y, { count = 110, colors = COLORS, spread = 1 } = {}) {
+export function confetti(x, y, { count = 110, colors = skinColors(), spread = 1 } = {}) {
   if (calm()) return;
   const c = document.createElement('canvas');
   const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
