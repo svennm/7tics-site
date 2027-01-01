@@ -20,27 +20,26 @@ try {
 <meta property="og:image" content="https://7tics.com/assets/play/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210d">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="/assets/play/play.css?v=20270101d">
+<link rel="preload" href="/assets/play/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/play/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/play/play.css?v=20270101e">
 </head>
 <body>
 
-<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
-
 <header class="top">
   <a class="brand" href="/" aria-label="7tics home">7tics</a>
-  <span class="sticker daily">daily</span>
+  <span class="daily">daily</span>
   <span class="grow"></span>
-  <button class="btn3d gold small" id="top-acct" type="button" hidden>sign up</button>
-  <button class="icon" id="sound" type="button" aria-pressed="false" aria-label="Sound">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="mute" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  <button class="textbtn gold" id="top-acct" type="button" hidden>Sign up</button>
+  <button class="icon" id="sound" type="button" aria-pressed="false" aria-label="Sound" title="Sound">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4H4z"/><path class="wave" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5m0-5l-5 5"/></svg>
   </button>
   <button class="icon" id="skin" type="button" aria-label="Change the colours" title="Change the colours">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.2A3.8 3.8 0 0 0 21 10.600C21 6.400 17 3 12 3zm-5 9.500a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm3-4.500a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm4 0a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm3 4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3z"/></svg>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>
   </button>
-  <button class="icon" id="how" type="button" aria-label="How it works">?</button>
+  <button class="icon" id="how" type="button" aria-label="How it works" title="How it works">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.3.9-1.3 1.7v.2"/><circle class="fill" cx="12" cy="16.6" r="1.1"/></svg>
+  </button>
 </header>
 
 <main id="app">
@@ -49,75 +48,77 @@ try {
 <section class="view lobby" id="lobby">
   <div class="hero">
     <div class="daybadge" id="daybadge">
-      <span class="lab">day</span>
-      <span class="num" id="day-num">···</span>
+      <span class="lab">Day</span>
+      <span class="num" id="day-num"></span>
       <span class="of" id="day-of">of 365</span>
     </div>
     <div class="pitch">
-      <p class="date" id="day-date">&nbsp;</p>
-      <h1>3 charts.<br>no ticker. no date.<br><em>call it.</em></h1>
+      <h1>3 charts.<br>No ticker. <br class="ph">No date.<br><em>Call it.</em></h1>
       <p class="sub">Real markets, disguised: Bitcoin, Ethereum, HYPE, gold, oil, the Nasdaq, big stocks. Go long, go short, or stay out. Then work the trade, candle by candle.</p>
+      <div class="go">
+        <button class="btn3d gold big" id="play" type="button" disabled>Loading…</button>
+        <p class="msg" id="lobby-msg" role="status"></p>
+      </div>
     </div>
   </div>
 
-  <ol class="deck" id="deck" aria-label="Today's three charts">
-    <li class="card c1"><span class="em">⚡</span><b>the quick one</b><i>15m candles</i><span class="state" data-state="0"></span></li>
-    <li class="card c2"><span class="em">🌊</span><b>the mid</b><i>1h candles</i><span class="state" data-state="1"></span></li>
-    <li class="card c3"><span class="em">🐋</span><b>the big one</b><i>4h candles</i><span class="state" data-state="2"></span></li>
-  </ol>
+  <section class="today" aria-label="Today's three charts">
+    <div class="rowhead"><h2 id="day-title">Today's three</h2><span class="date" id="day-date"></span></div>
+    <ol class="deck" id="deck">
+      <li class="card"><canvas class="thumb" aria-hidden="true"></canvas><b>The quick one</b><i>15m candles</i><span class="state"></span></li>
+      <li class="card"><canvas class="thumb" aria-hidden="true"></canvas><b>The middle one</b><i>1h candles</i><span class="state"></span></li>
+      <li class="card"><canvas class="thumb" aria-hidden="true"></canvas><b>The big one</b><i>4h candles</i><span class="state"></span></li>
+    </ol>
+  </section>
 
-  <div class="go">
-    <button class="btn3d gold big" id="play" type="button" disabled>loading…</button>
-    <p class="msg" id="lobby-msg" role="status"></p>
-  </div>
-
-  <div class="botline">
-    <span class="bot" id="lobby-ghost"></span>
-    <p><b>race your ghost.</b> It takes your entry and your stop, never adds, never flinches. You are rated on how you decided, not on what the chart did next.</p>
-  </div>
-
-  <div class="ratingcard" aria-label="Your rating">
-    <span class="lab">your rating</span>
-    <b id="st-rating">1200</b>
-    <span id="rating-text">1200 give or take 500, provisional (0 of 50 rounds)</span>
-  </div>
-
-  <div class="acctline" id="acctline" hidden>
-    <span class="who" id="acct-text">playing as a guest · your rating lives in this browser</span>
-    <span class="btns">
-      <button class="btn3d gold small" id="b-signup" type="button">sign up</button>
-      <button class="btn3d ghost small" id="b-login" type="button">log in</button>
-      <button class="btn3d ghost small" id="b-acct" type="button" hidden>account</button>
-    </span>
-  </div>
-
-  <ul class="stats" id="stats" aria-label="Your record">
-    <li><b id="st-streak">0</b><span>🔥 streak</span></li>
-    <li><b id="st-best">0</b><span>best</span></li>
-    <li><b id="st-days">0</b><span>days played</span></li>
-    <li><b id="st-r">0.00R</b><span>all-time</span></li>
-  </ul>
+  <section class="you" aria-label="Your rating and your ghost">
+    <div class="ratingcard">
+      <b id="st-rating">1200</b>
+      <span class="lab">Your rating</span>
+      <span id="rating-text">1200 give or take 500, provisional (0 of 50 rounds)</span>
+    </div>
+    <div class="botline">
+      <span class="bot" id="lobby-ghost"></span>
+      <p><b>Race your ghost.</b> It takes your entry and your stop, never adds, never flinches. You are rated on how you decided, not on what the chart did next.</p>
+    </div>
+    <div class="acctline" id="acctline" hidden>
+      <span class="who" id="acct-text"></span>
+      <span class="btns">
+        <button class="textbtn gold" id="b-signup" type="button">Sign up</button>
+        <button class="textbtn" id="b-login" type="button">Log in</button>
+        <button class="textbtn" id="b-acct" type="button" hidden>Open account</button>
+      </span>
+    </div>
+  </section>
 
   <section class="year" aria-label="The year">
-    <h2><span id="year-title">the year</span> <small id="year-count"></small></h2>
+    <div class="rowhead"><h2 id="year-title">The year</h2><span class="date" id="year-count"></span></div>
+    <ul class="stats" id="stats" aria-label="Your record" hidden>
+      <li><span>Streak</span><b id="st-streak">0</b></li>
+      <li><span>Best streak</span><b id="st-best">0</b></li>
+      <li><span>All rounds</span><b id="st-r">0.00R</b></li>
+    </ul>
     <div class="grid" id="grid"></div>
     <div class="pick" id="pick" hidden>
       <span id="pick-text"></span>
-      <button class="btn3d violet small" id="pick-go" type="button">play it</button>
+      <button class="btn3d small" id="pick-go" type="button">Play this day</button>
     </div>
-    <p class="legend"><i class="d win"></i>up day <i class="d loss"></i>down day <i class="d flat"></i>flat <i class="d today"></i>today <i class="d late"></i>played late</p>
+    <p class="legend"><span><i class="d win"></i>Up day</span><span><i class="d loss"></i>Down day</span><span><i class="d flat"></i>Flat</span><span><i class="d today"></i>Today</span><span><i class="d late"></i>Played late</span></p>
   </section>
 
-  <section class="steps" aria-label="How it works">
-    <div><span>1</span><b>read it</b><p>96 candles of a real market. No name, no date, a made-up price.</p></div>
-    <div><span>2</span><b>call it</b><p>Long, short or stay out. Your stop is where you are wrong: it always costs 1R. Name what you see.</p></div>
-    <div><span>3</span><b>work it</b><p>84 candles run. Hold, add, move the stop, or get out and say why. A ghost runs beside you.</p></div>
-    <div><span>4</span><b>get rated</b><p>Three quarters for how you decided, one quarter for how it came out. Then the reveal.</p></div>
+  <section class="steps" aria-label="How a round goes">
+    <h2>How a round goes</h2>
+    <ol>
+      <li><b>Read it</b><p>96 candles of a real market. No name, no date, a made-up price.</p></li>
+      <li><b>Call it</b><p>Long, short or stay out. Your stop is where you are wrong: it always costs 1R. Name what you see.</p></li>
+      <li><b>Work it</b><p>84 candles run. Hold, add, move the stop, or get out and say why. A ghost runs beside you.</p></li>
+      <li><b>Get rated</b><p>Three quarters for how you decided, one quarter for how it came out. Then the reveal.</p></li>
+    </ol>
   </section>
 
   <a class="cta" href="/work/voldesk">
-    <span>like reading charts?<br><b>voldesk is our order-flow desk for crypto.</b></span>
-    <span class="btn3d lime small">see voldesk</span>
+    <span>Like reading charts?<b>voldesk is our order-flow desk for crypto.</b></span>
+    <span class="btn3d small">See voldesk</span>
   </a>
   <p class="fine">The charts are real 15-minute, 1-hour and 4-hour candles of perpetual futures on liquid crypto, stocks, index funds and commodities, picked by a rule that reads only the candles you are shown. Stock and commodity charts are drawn without their weekends. No meme coins. Scores are in R with no fees or slippage. It is a game: nothing here is a signal or financial advice, and a rating here says nothing about results with real money. <span id="fine-kept">Your record and your rating are kept in this browser only.</span></p>
 </section>
@@ -125,18 +126,19 @@ try {
 <!-- ================= a round ================= -->
 <section class="view round" id="round" hidden>
   <div class="rbar">
-    <button class="icon" id="quit" type="button" aria-label="Back to the lobby">←</button>
+    <button class="icon" id="quit" type="button" aria-label="Back to the lobby" title="Back to the lobby"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
     <div class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i></div>
-    <span class="rtitle" id="rtitle">chart 1 of 3</span>
+    <span class="rtitle" id="rtitle">Chart 1 of 3</span>
+    <span class="rtf" id="rtf"></span>
     <span class="race" id="race" hidden></span>
     <span class="grow"></span>
-    <button class="lock" id="lock" type="button"><span aria-hidden="true">🔒</span> <span id="lock-text">96 candles · locked view</span> <u>why?</u></button>
+    <button class="lock" id="lock" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg><span id="lock-text">96 candles, view locked</span><u>Why?</u></button>
   </div>
 
   <div class="stage" id="stage">
     <canvas id="chart" aria-label="The disguised chart: candles, a price axis on the right, and the lines of your plan: the entry, the stop and the target"></canvas>
     <div class="progress" id="progress" hidden><i></i></div>
-    <div class="splash" id="splash" hidden><span class="em"></span><b></b><i></i></div>
+    <div class="splash" id="splash" hidden><b></b><i></i></div>
     <div class="bubble" id="bubble" hidden></div>
   </div>
 
@@ -149,22 +151,22 @@ try {
     <!-- choose: long, short, or stay out -->
     <div class="phase" id="p-choose">
       <div class="three">
-        <button class="btn3d pink" id="b-short" type="button"><span class="arrow">▼</span> short</button>
-        <button class="btn3d cream" id="b-pass" type="button">stay out</button>
-        <button class="btn3d lime" id="b-long" type="button"><span class="arrow">▲</span> long</button>
+        <button class="btn3d pink" id="b-short" type="button"><svg class="tri" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5l5-9H1z"/></svg>Go short</button>
+        <button class="btn3d" id="b-pass" type="button">Stay out</button>
+        <button class="btn3d lime" id="b-long" type="button"><svg class="tri" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5l5 9H1z"/></svg>Go long</button>
       </div>
       <p class="tease"><span class="ghostface" id="ghost-face"></span><span id="ghost-rule"></span></p>
-      <p class="keys">keys: L long · S short · P stay out</p>
+      <p class="keys"><kbd>L</kbd>long<kbd>S</kbd>short<kbd>P</kbd>stay out</p>
     </div>
 
     <!-- aim: the plan, and the reason that goes in with it -->
     <div class="phase" id="p-aim" hidden>
       <div class="planrow">
-        <span class="cell entry"><i>entry</i><b id="v-entry">—</b><small id="n-entry"></small></span>
-        <span class="cell stop"><i>stop · 1R</i><b id="v-stop">—</b><small id="n-stop"></small>
+        <span class="cell entry"><i>Entry</i><b id="v-entry">—</b><small id="n-entry"></small></span>
+        <span class="cell stop"><i>Stop<span class="w">, costs 1R</span></i><b id="v-stop">—</b><small id="n-stop"></small>
           <span class="steps2"><button class="step" type="button" data-nudge="-1" aria-label="Stop closer to the entry">−</button><button class="step" type="button" data-nudge="1" aria-label="Stop further from the entry">+</button></span></span>
-        <span class="cell target"><i>target</i><b id="v-target">—</b><small id="n-target"></small>
-          <span class="chips" id="rchips"><button type="button" data-r="1">1R</button><button type="button" data-r="2">2R</button><button type="button" data-r="3">3R</button><button type="button" data-r="none">none</button></span></span>
+        <span class="cell target"><i>Target</i><b id="v-target">—</b><small id="n-target"></small>
+          <span class="chips" id="rchips"><button type="button" data-r="1">1R</button><button type="button" data-r="2">2R</button><button type="button" data-r="3">3R</button><button type="button" data-r="none">None</button></span></span>
       </div>
       <div class="reasons" id="reasons" aria-label="Go in, naming what you see on the chart">
         <button class="btn3d gold" type="button" data-why="breakout">Breakout</button>
@@ -173,10 +175,10 @@ try {
         <button class="btn3d gold" type="button" data-why="sweep">False break</button>
       </div>
       <div class="two">
-        <button class="btn3d ghost" id="b-notyet" type="button">← not yet</button>
-        <button class="btn3d cream" id="b-go" type="button">no reason named</button>
+        <button class="btn3d" id="b-notyet" type="button">Go back</button>
+        <button class="btn3d" id="b-go" type="button">Go in, no reason</button>
       </div>
-      <p class="keys">keys: 1–4 a reason · enter no reason · esc not yet · ↑↓ the stop</p>
+      <p class="keys"><kbd>1–4</kbd>a reason<kbd>Enter</kbd>no reason<kbd>Esc</kbd>go back<kbd>↑↓</kbd>move the stop</p>
     </div>
 
     <!-- play: the round runs -->
@@ -184,53 +186,53 @@ try {
       <div class="livebar">
         <span class="live" id="live">0.00R</span>
         <span class="speed" id="speed" role="group" aria-label="Speed">
-          <button type="button" data-speed="0" aria-pressed="true">auto</button><button type="button" data-speed="1" aria-pressed="false">1×</button><button type="button" data-speed="1.5" aria-pressed="false">1.5×</button><button type="button" data-speed="2.5" aria-pressed="false">2.5×</button>
+          <button type="button" data-speed="0" aria-pressed="true">Auto</button><button type="button" data-speed="1" aria-pressed="false">1×</button><button type="button" data-speed="1.5" aria-pressed="false">1.5×</button><button type="button" data-speed="2.5" aria-pressed="false">2.5×</button>
         </span>
-        <span class="count" id="count">0 / 84 candles</span>
+        <span class="count" id="count">0 of 84 candles</span>
       </div>
       <div class="three acts" id="acts-trade">
-        <button class="btn3d ghost" id="b-pause" type="button">pause</button>
-        <button class="btn3d cream" id="b-out" type="button">get out</button>
-        <button class="btn3d violet" id="b-add" type="button">add</button>
+        <button class="btn3d" id="b-pause" type="button">Pause</button>
+        <button class="btn3d" id="b-out" type="button">Get out</button>
+        <button class="btn3d" id="b-add" type="button">Add to it</button>
       </div>
       <div class="acts" id="acts-wait" hidden>
-        <button class="btn3d cream" id="b-takeoff" type="button">take it off</button>
+        <button class="btn3d" id="b-takeoff" type="button">Take the order off</button>
       </div>
       <div class="three acts" id="acts-out" hidden>
-        <button class="btn3d pink" id="b-try-short" type="button"><span class="arrow">▼</span> short</button>
-        <button class="btn3d gold" id="b-result" type="button">to the result</button>
-        <button class="btn3d lime" id="b-try-long" type="button"><span class="arrow">▲</span> long</button>
+        <button class="btn3d say-down" id="b-try-short" type="button"><svg class="tri" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5l5-9H1z"/></svg>Try short</button>
+        <button class="btn3d gold" id="b-result" type="button">See the result</button>
+        <button class="btn3d say-up" id="b-try-long" type="button"><svg class="tri" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5l5 9H1z"/></svg>Try long</button>
       </div>
-      <p class="keys">keys: space pause · X get out · A add · ↑↓ the stop · or drag the stop on the chart</p>
+      <p class="keys"><kbd>Space</kbd>pause<kbd>X</kbd>get out<kbd>A</kbd>add<kbd>↑↓</kbd>move the stop, or drag it on the chart</p>
     </div>
 
     <!-- why out -->
     <div class="phase" id="p-why" hidden>
       <div class="whys" id="whys">
-        <button class="btn3d lime" type="button" data-why="target">At the target</button>
-        <button class="btn3d pink" type="button" data-why="trend_break">The trend broke</button>
-        <button class="btn3d violet" type="button" data-why="time">It took too long</button>
-        <button class="btn3d cream" type="button" data-why="comfort">For comfort</button>
-        <button class="btn3d ghost" type="button" data-why="skipped">Skip</button>
+        <button class="btn3d gold" type="button" data-why="target">At the target</button>
+        <button class="btn3d gold" type="button" data-why="trend_break">The trend broke</button>
+        <button class="btn3d gold" type="button" data-why="time">It took too long</button>
+        <button class="btn3d gold" type="button" data-why="comfort">For comfort</button>
+        <button class="btn3d" type="button" data-why="skipped">Skip this</button>
       </div>
-      <p class="keys">keys: 1–5</p>
+      <p class="keys"><kbd>1–5</kbd>pick an answer</p>
     </div>
 
     <!-- the reveal -->
     <div class="phase result" id="p-result" hidden>
       <div class="verdict">
-        <span class="stamp" id="stamp">TARGET HIT</span>
+        <span class="stamp" id="stamp">Target hit</span>
         <span class="bigr" id="res-r">+2.00R</span>
       </div>
       <p class="vsbot"><span class="bot small" id="res-ghost"></span><span id="res-race"></span></p>
       <p class="mattered" id="res-mattered"></p>
       <ul class="lines" id="res-lines"></ul>
       <p class="ratingl" id="res-rating"></p>
-      <p class="reveal">it was <b id="rv-name">······</b> <span id="rv-when"></span></p>
+      <p class="reveal"><span>It was <b id="rv-name"></b></span><span id="rv-tf"></span><span id="rv-when"></span></p>
       <p class="twist" id="rv-twist" hidden></p>
       <div class="two">
-        <button class="btn3d ghost" id="b-again" type="button">same chart again</button>
-        <button class="btn3d gold" id="b-next" type="button">next chart →</button>
+        <button class="btn3d" id="b-again" type="button">Replay this chart</button>
+        <button class="btn3d gold" id="b-next" type="button">Next chart</button>
       </div>
     </div>
   </div>
@@ -238,41 +240,39 @@ try {
 
 <!-- ================= the day's result ================= -->
 <section class="view summary" id="summary" hidden>
-  <p class="date" id="sum-date"></p>
   <div class="sumcard" id="sumcard">
-    <span class="sticker daily">day <span id="sum-n">001</span></span>
+    <div class="rowhead"><h2>Day <span id="sum-n">001</span></h2><span class="date" id="sum-date"></span></div>
     <div class="squares" id="sum-squares"></div>
     <div class="total" id="sum-total">+0.00R</div>
-    <p class="vs" id="sum-vs">that was the match</p>
     <div class="faceoff">
-      <div><span class="who">rating before</span><b id="sum-from">1200</b></div>
+      <div><span class="who">Rating before</span><b id="sum-from">1200</b></div>
       <span class="bot" id="sum-ghost"></span>
-      <div><span class="who">rating now · <i id="sum-delta">no change</i></span><b id="sum-to">1200</b></div>
+      <div><span class="who">Rating now <i id="sum-delta"></i></span><b id="sum-to">1200</b></div>
     </div>
     <p class="ratingtext" id="sum-rating-text"></p>
     <p class="streak" id="sum-streak"></p>
   </div>
-  <ol class="sumlines" id="sum-lines"></ol>
-  <p class="focus" id="sum-focus"></p>
   <div class="two">
-    <button class="btn3d gold" id="b-share" type="button">share</button>
-    <button class="btn3d cream" id="b-card" type="button">save card</button>
+    <button class="btn3d gold" id="b-share" type="button">Share result</button>
+    <button class="btn3d" id="b-card" type="button">Save picture</button>
   </div>
   <p class="msg" id="sum-msg" role="status"></p>
-  <p class="keepit" id="sum-keep" hidden>you're playing as a guest, so this rating lives in this browser only. <button class="linkbtn" id="sum-signup" type="button">sign up to keep it</button></p>
+  <p class="keepit" id="sum-keep" hidden>You're playing as a guest, so this rating lives in this browser only. <button class="linkbtn" id="sum-signup" type="button">Sign up to keep it</button></p>
+  <p class="focus" id="sum-focus"></p>
+  <ol class="sumlines" id="sum-lines"></ol>
   <ol class="recap" id="recap"></ol>
   <p class="next" id="sum-next"></p>
   <div class="two">
-    <button class="btn3d violet" id="b-lobby" type="button">the year</button>
-    <a class="btn3d lime" href="/work/voldesk">see voldesk</a>
+    <button class="btn3d" id="b-lobby" type="button">See the year</button>
+    <a class="btn3d" href="/work/voldesk">See voldesk</a>
   </div>
 </section>
 
 </main>
 
 <dialog class="sheet" id="sheet">
-  <form method="dialog"><button class="icon close" aria-label="Close">×</button></form>
-  <h2>how it works</h2>
+  <form method="dialog"><button class="icon close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11m0-11l-11 11"/></svg></button></form>
+  <h2>How it works</h2>
   <ol>
     <li><b>Three charts a day.</b> Real candles from real markets: Bitcoin, Ethereum, HYPE and other liquid crypto, and TradFi such as gold, oil, the Nasdaq and big stocks. The name, the date and the price are disguised, and some charts are shown upside down.</li>
     <li><b>Long, short, or stay out.</b> Pick a side and three lines appear: your entry, your stop behind the last swing, and a target at 2R. Drag them. The stop is where you are wrong, and it always costs 1R: the whole risk of the round. Drag the entry away from the price and your order waits for the price to come to it.</li>
@@ -281,127 +281,127 @@ try {
     <li><b>Out by hand? Say why.</b> At the target, the trend broke, it took too long, or for comfort. The reason is checked against the chart.</li>
     <li><b>The reveal.</b> What mattered most, what the ghost made, how your rating moved, and only then what the chart was.</li>
   </ol>
-  <h3>the ghost</h3>
+  <h3>The ghost</h3>
   <p>A ghost takes your entry and your stop and then follows one fixed rule, named before the round starts. The no-add ghost holds to the stop or the end of the round. The patient ghost gets out at 2R. After enough clean rounds, your best self gets out where your own clean rounds did. You race it in R.</p>
-  <h3>the rating</h3>
+  <h3>The rating</h3>
   <p>The rating is three quarters how you decided and one quarter how it came out. A clean loss can still lift it; a lucky win cannot carry a broken rule. It starts at 1200 and is provisional for your first 50 rounds. Staying out with nothing on the chart changes nothing; staying out of a setup is one small step down.</p>
   <p>What marks a round down: adding while the trade is losing, an add outside the plan, more at risk than the round allows, moving the stop further away, getting out with nothing on the chart for it, a third try at the same idea, a stop inside the market's own noise or too far away to be wrong, going against the move with nothing there, and naming a reason the chart did not show.</p>
   <p>An add is sound when the trade is already working, it is made at a level, the stop has been moved up behind it, all the open risk stays inside 1R, and the 2R line is not already close.</p>
-  <h3 id="why">why can't I scroll or zoom?</h3>
+  <h3 id="why">Why can't I scroll or zoom?</h3>
   <p>Because the 96 candles on the chart are the whole information set, and it is the same for everyone who plays today. No ticker to look up, no date, no news, no zooming out for a bigger picture. The game is the decision, not the research: what do you do with exactly this much?</p>
   <p>You do get the prices: the axis on the right, a tag on the last price, and a tag on every line of your plan.</p>
-  <h3>the small print</h3>
+  <h3>The small print</h3>
   <p>Scores are in R, with no fees and no slippage. A stop fills at the stop, or at the candle's open when price jumped past it. When one candle touches both your stop and your target, the stop counts. An order that waits for the price is taken off after 24 candles, and a round that never traded is not rated. <span id="sheet-kept">Your record and your rating live in this browser only.</span> It is a game, not advice.</p>
 </dialog>
 
 <dialog class="sheet acct" id="acct" aria-label="Your account">
-  <form method="dialog"><button class="icon close" aria-label="Close">×</button></form>
+  <form method="dialog"><button class="icon close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11m0-11l-11 11"/></svg></button></form>
 
   <div id="acct-guest">
-    <h2 id="acct-title">keep your rating</h2>
+    <h2 id="acct-title">Keep your rating</h2>
     <p id="acct-lead">Play as a guest for as long as you like. An account keeps your rounds, your rating and your streak, and has them ready on every device you log in on.</p>
     <div class="tabs" role="tablist" aria-label="Sign up or log in">
-      <button type="button" role="tab" id="tab-signup" aria-selected="true" aria-controls="acct-form">sign up</button>
-      <button type="button" role="tab" id="tab-login" aria-selected="false" aria-controls="acct-form">log in</button>
+      <button type="button" role="tab" id="tab-signup" aria-selected="true" aria-controls="acct-form">Sign up</button>
+      <button type="button" role="tab" id="tab-login" aria-selected="false" aria-controls="acct-form">Log in</button>
     </div>
     <form id="acct-form" novalidate>
       <div class="field" id="f-email">
-        <label for="acct-email">email</label>
+        <label for="acct-email">Email</label>
         <input id="acct-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254">
       </div>
       <div class="field">
-        <label for="acct-name" id="l-name">username</label>
+        <label for="acct-name" id="l-name">Username</label>
         <input id="acct-name" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">
       </div>
       <div class="field">
-        <label for="acct-pass">password</label>
+        <label for="acct-pass">Password</label>
         <div class="passrow">
           <input id="acct-pass" name="password" type="password" autocomplete="new-password" maxlength="200">
-          <button type="button" class="linkbtn" id="acct-show" aria-pressed="false">show</button>
+          <button type="button" class="linkbtn" id="acct-show" aria-pressed="false">Show</button>
         </div>
       </div>
       <p class="err" id="acct-err" role="alert"></p>
-      <button class="btn3d gold" id="acct-go" type="submit">sign up</button>
-      <button type="button" class="linkbtn forgot" id="acct-forgot" hidden>forgot your password?</button>
+      <button class="btn3d gold" id="acct-go" type="submit">Sign up</button>
+      <button type="button" class="linkbtn forgot" id="acct-forgot" hidden>Forgot your password?</button>
     </form>
     <p class="note" id="acct-note"></p>
   </div>
 
   <div id="acct-lost" hidden>
-    <h2>reset your password</h2>
+    <h2>Reset your password</h2>
     <p id="fg-lead">Type the email of your account. A link to choose a new password is mailed to it.</p>
     <form id="fg-form" novalidate>
       <div class="field">
-        <label for="fg-email">email</label>
+        <label for="fg-email">Email</label>
         <input id="fg-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254">
       </div>
       <p class="err" id="fg-err" role="alert"></p>
-      <button class="btn3d gold" type="submit">email me a link</button>
+      <button class="btn3d gold" type="submit">Email me a link</button>
     </form>
     <p class="sent" id="fg-sent" role="status" hidden>If an account uses that email, a link is on its way to it. It works once, for one hour. Look in spam too.</p>
-    <p class="note"><button type="button" class="linkbtn" id="fg-back">back to log in</button></p>
+    <p class="note"><button type="button" class="linkbtn" id="fg-back">Back to log in</button></p>
   </div>
 
   <div id="acct-new" hidden>
-    <h2>choose a new password</h2>
+    <h2>Choose a new password</h2>
     <div id="rs-live">
       <p id="rs-lead">Saving it logs you in here and logs every other device out.</p>
       <form id="rs-form" novalidate>
         <input id="rs-name" name="username" type="text" autocomplete="username" readonly hidden>
         <div class="field">
-          <label for="rs-pass">new password</label>
+          <label for="rs-pass">New password</label>
           <div class="passrow">
             <input id="rs-pass" name="password" type="password" autocomplete="new-password" maxlength="200">
-            <button type="button" class="linkbtn" id="rs-show" aria-pressed="false">show</button>
+            <button type="button" class="linkbtn" id="rs-show" aria-pressed="false">Show</button>
           </div>
         </div>
         <p class="err" id="rs-err" role="alert"></p>
-        <button class="btn3d gold" type="submit">save and log in</button>
+        <button class="btn3d gold" type="submit">Save and log in</button>
       </form>
     </div>
     <div id="rs-dead" hidden>
       <p>That link has been used, or is more than an hour old.</p>
-      <button class="btn3d gold" id="rs-again" type="button">send me a new link</button>
+      <button class="btn3d gold" id="rs-again" type="button">Send me a new link</button>
     </div>
   </div>
 
   <div id="acct-user" hidden>
-    <h2>you're <span id="acct-who"></span></h2>
-    <p class="mail">email: <b id="acct-mail"></b></p>
+    <h2>You're <span id="acct-who"></span></h2>
+    <p class="mail">Email: <b id="acct-mail"></b></p>
     <p id="acct-state" role="status"></p>
     <p>Log in with your username or your email on any device and your rounds, rating and streak are there.</p>
     <p class="err" id="user-err" role="alert"></p>
-    <button class="btn3d violet" id="acct-out" type="button">log out</button>
+    <button class="btn3d" id="acct-out" type="button">Log out</button>
     <details id="acct-pw">
-      <summary>change my password</summary>
+      <summary>Change my password</summary>
       <form id="pw-form" novalidate>
-        <label for="pw-old">current password</label>
+        <label for="pw-old">Current password</label>
         <input id="pw-old" type="password" autocomplete="current-password" maxlength="200">
-        <label for="pw-new">new password</label>
+        <label for="pw-new">New password</label>
         <input id="pw-new" type="password" autocomplete="new-password" maxlength="200">
         <p class="err" id="pw-err" role="alert"></p>
-        <button class="btn3d ghost small" type="submit">change it</button>
+        <button class="btn3d small" type="submit">Change password</button>
       </form>
     </details>
     <details id="acct-em">
-      <summary>change my email</summary>
+      <summary>Change my email</summary>
       <form id="em-form" novalidate>
-        <label for="em-new">new email</label>
+        <label for="em-new">New email</label>
         <input id="em-new" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254">
-        <label for="em-pass">your password</label>
+        <label for="em-pass">Your password</label>
         <input id="em-pass" type="password" autocomplete="current-password" maxlength="200">
         <p class="err" id="em-err" role="alert"></p>
-        <button class="btn3d ghost small" type="submit">change it</button>
+        <button class="btn3d small" type="submit">Change email</button>
       </form>
     </details>
     <details id="acct-del">
-      <summary>delete my account</summary>
+      <summary>Delete my account</summary>
       <form id="del-form" novalidate>
         <p>This removes your email, your name, your password and your record from 7tics for good. The rounds already in this browser stay here, as a guest's.</p>
-        <label for="del-pass">your password, to be sure</label>
+        <label for="del-pass">Your password, to be sure</label>
         <input id="del-pass" type="password" autocomplete="current-password" maxlength="200">
         <p class="err" id="del-err" role="alert"></p>
-        <button class="btn3d pink small" type="submit">delete it for good</button>
+        <button class="btn3d small danger" type="submit">Delete my account</button>
       </form>
     </details>
     <p class="note">Your account is your email, your username, your password as a one-way hash, and your finished rounds. The email is how a forgotten password is reset.</p>
@@ -410,6 +410,6 @@ try {
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p class="noscript">The daily needs JavaScript to draw its charts.</p></noscript>
-<script type="module" src="/assets/play/app.mjs?v=20270101d"></script>
+<script type="module" src="/assets/play/app.mjs?v=20270101e"></script>
 </body>
 </html>

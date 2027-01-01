@@ -57,8 +57,14 @@ own midnight.
   has a whole-number `weight`: how often it comes first when a round is picked. A TradFi chart is drawn without
   Saturday and Sunday (UTC), when those contracts barely trade; its `truth.kind` is `tradfi`.
 - `public/assets/play/play.css` holds every colour, as tokens, in three skins (`gold`, the default, `ocean`,
-  `paper`). The palette button in the top bar cycles them; `/play?skin=ocean` opens one. `theme.mjs` hands the same
-  tokens to the chart, the share card and the confetti.
+  `paper`). The colours button in the top bar cycles them; `/play?skin=ocean` opens one. `theme.mjs` hands the same
+  tokens to the chart, the share card and the confetti. What a colour means is the same in every skin: gold is the
+  player and the one main button of a screen, green and red are up and down (long and short, won and lost), and blue
+  is the ghost and nothing else.
+- The page's three typefaces are its own files in `public/assets/play/fonts/` (each with its Open Font License):
+  Anybody for names and numbers, Instrument Sans for sentences, JetBrains Mono for prices. The page asks no other
+  site for a font. The plus, minus and times signs of the display face come from Instrument Sans, by a
+  `unicode-range` rule at the top of `play.css`, because Anybody draws them small.
 - Records (the rounds, and from them the streak and the rating) are kept in the browser's `localStorage`. Everyone
   plays as a guest first, and a guest's record stays on that one device. The rating is worked out again from the
   rounds each time, never stored.

@@ -20,7 +20,8 @@ export function setPalette(p) {
     dim: alpha(p.text, 0.58), faint: alpha(p.text, 0.3), grid: p.grid, vol: p.vol, cyan: p.info,
   });
 }
-const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';   // prices
+const SANS = '"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif';   // words
 const sgn = (side) => (side === 'long' ? 1 : -1);
 
 function niceStep(range, want) {
@@ -470,7 +471,7 @@ export class Chart {
     }
   }
   pill(g, x, y, text, bg, fg = C.ink) {
-    g.font = `700 11px ${MONO}`;
+    g.font = `700 12px ${SANS}`;
     const w = g.measureText(text).width + 16, h = 20;
     y = Math.min(this.plotB + 8, Math.max(this.padT + 2, y));
     x = Math.max(this.plotL + 4, Math.min(x, this.plotR - w - 4));
@@ -501,7 +502,7 @@ export class Chart {
       return y;
     };
     const note = (y, text, color) => {   // a quiet label for a line that is only a mark
-      g.font = `700 10px ${MONO}`;
+      g.font = `600 12px ${SANS}`;
       g.fillStyle = color;
       g.textAlign = 'right';
       g.textBaseline = 'bottom';
@@ -512,7 +513,7 @@ export class Chart {
       const rad = (held ? 16 : small ? 11 : 13) + beat;
       g.save();
       g.shadowColor = color;
-      g.shadowBlur = held ? 22 : 10;
+      g.shadowBlur = held ? 16 : 0;   // lit only while it is held
       g.fillStyle = color;
       g.beginPath();
       g.arc(x, y, rad, 0, 6.3);
@@ -541,21 +542,21 @@ export class Chart {
     // The marks first: the +1R line, and the stop the trade began with once it has been moved.
     const r = (px) => ((px - p.entry) * s) / p.one;
     if (p.one > 0 && (p.target == null || Math.abs(r(p.target) - 1) > 0.2)) note(line(p.entry + s * p.one, alpha(C.up, 0.4), 1, [2, 5]), '+1R', alpha(C.up, 0.8));
-    if (p.first != null && Math.abs(p.first - p.stop) > 1e-9) note(line(p.first, alpha(C.down, 0.45), 1, [2, 5]), 'first stop', alpha(C.down, 0.85));
+    if (p.first != null && Math.abs(p.first - p.stop) > 1e-9) note(line(p.first, alpha(C.down, 0.45), 1, [2, 5]), 'First stop', alpha(C.down, 0.85));
 
     const ye = line(p.entry, alpha(C.gold, 0.8), p.live === 'trade' ? 1 : 1.5, [5, 4]);
     const ys = line(p.stop, C.down, 2, []);
     const yt = p.target != null ? line(p.target, C.up, 2, []) : null;
-    const entry = p.live === 'trade' ? 'IN' : p.waits ? 'WAITS HERE' : 'IN HERE';
-    this.pill(g, this.plotL + 8, ye, wide || p.live !== 'trade' ? entry : 'IN', C.gold);
+    const entry = p.live === 'trade' ? 'In' : p.waits ? 'Waits here' : 'In here';
+    this.pill(g, this.plotL + 8, ye, wide || p.live !== 'trade' ? entry : 'In', C.gold);
     let stop;
-    if (p.live === 'trade') stop = p.keeps >= 0.005 ? `STOP keeps +${p.keeps.toFixed(2)}R` : p.keeps > -0.005 ? 'STOP at your entry' : `STOP costs ${Math.abs(p.keeps).toFixed(2)}R`;
+    if (p.live === 'trade') stop = p.keeps >= 0.005 ? `Stop keeps +${p.keeps.toFixed(2)}R` : p.keeps > -0.005 ? 'Stop at your entry' : `Stop costs ${Math.abs(p.keeps).toFixed(2)}R`;
     else {
       const cost = Math.abs(p.entry - p.stop) / p.one;
-      stop = `WRONG HERE: costs ${cost < 0.995 ? `${cost.toFixed(2)}R` : '1R'}`;
+      stop = `Wrong here: costs ${cost < 0.995 ? `${cost.toFixed(2)}R` : '1R'}`;
     }
     this.pill(g, this.plotL + 8, ys, stop, p.live === 'trade' && p.keeps >= 0.005 ? C.up : C.down);
-    if (yt != null) this.pill(g, this.plotL + 8, yt, `TARGET +${r(p.target).toFixed(Math.abs(r(p.target)) >= 10 ? 0 : 1)}R`, C.up);
+    if (yt != null) this.pill(g, this.plotL + 8, yt, `Target +${r(p.target).toFixed(Math.abs(r(p.target)) >= 10 ? 0 : 1)}R`, C.up);
     if (p.live === 'aim') {
       handle(ye, C.gold, held('entry'), true);
       handle(ys, C.down, held('stop'));
@@ -616,8 +617,6 @@ export class Chart {
     };
     const ring = (x, y, fill) => {
       g.save();
-      g.shadowColor = fill;
-      g.shadowBlur = 12;
       g.fillStyle = fill;
       g.beginPath();
       g.arc(x, y, 6, 0, 6.3);
@@ -630,6 +629,16 @@ export class Chart {
       g.stroke();
       g.lineWidth = 1;
     };
+    // A name beside a mark at the reveal, moved clear of a name that is already there.
+    const placed = [];
+    const name = (x, y, dy, text, color) => {
+      g.font = `700 12px ${SANS}`;
+      const w = g.measureText(text).width + 16, px = Math.max(this.plotL + 4, Math.min(x + 10, this.plotR - w - 4));
+      const hits = (py) => placed.some((b) => px < b.x + b.w + 4 && b.x < px + w + 4 && Math.abs(py - b.y) < 24);
+      const py = [y + dy, y - dy, y + 2.6 * dy, y - 2.6 * dy].find((v) => !hits(v)) ?? y + dy;
+      placed.push({ x: px, y: py, w });
+      this.pill(g, px, py, text, color);
+    };
     for (const k of m.marks) {
       const x = this.xOf(k.at - 1), y = this.yOf(k.px);
       if (x < this.plotL - 12 || x > this.plotR + 12) continue;
@@ -637,11 +646,11 @@ export class Chart {
       else if (k.kind === 'add') tri(x, y, k.side, 6.5, C.text);
       else if (k.kind === 'ghost_out') {
         ring(x, y, C.cyan);
-        if (this.done) this.pill(g, x + 10, y - 16, 'ghost out', C.cyan);
+        if (this.done) name(x, y, -16, 'Ghost out', C.cyan);
       } else {
         const t = m.tries.find((v) => v.outAt === k.at), color = !t || Math.abs(t.allR) < 0.005 ? C.gold : t.allR > 0 ? C.up : C.down;
         ring(x, y, color);
-        if (this.done) this.pill(g, x + 10, y + 16, 'you out', color);
+        if (this.done) name(x, y, 16, 'You out', color);
       }
     }
   }
@@ -662,7 +671,7 @@ export class Chart {
     if (first) {
       const out = m.marks.find((k) => k.kind === 'ghost_out'), bars = this.round.bars;
       seg(first.inAt, first.inPx, out ? out.at : bars.length, out ? out.px : bars[bars.length - 1][3], alpha(C.cyan, 0.8), [3, 4]);
-      if (!out) this.pill(g, this.xOf(bars.length - 1) - 40, this.yOf(bars[bars.length - 1][3]) - 18, 'ghost', C.cyan);
+      if (!out) this.pill(g, this.xOf(bars.length - 1) - 40, this.yOf(bars[bars.length - 1][3]) - 18, 'Ghost', C.cyan);
     }
     for (const t of m.tries) seg(t.inAt, t.inPx, t.outAt, t.outPx, Math.abs(t.allR) < 0.005 ? C.gold : t.allR > 0 ? C.up : C.down, []);
   }

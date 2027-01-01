@@ -10,8 +10,8 @@ import { shareCard } from './card.mjs';
 import { alpha, nextSkin, palette, setSkin } from './theme.mjs';
 
 const $ = (id) => document.getElementById(id);
-const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const BREATH_MS = 900;   // the clock waits this long after a trade ends, so what happened can be read
 
 const S = {
@@ -45,7 +45,7 @@ const sgn = (side) => (side === 'long' ? 1 : -1);
 const rMark = (r) => (r > 0.0049 ? 'win' : r < -0.0049 ? 'loss' : 'flat');
 const prettyDay = (date) => {
   const d = new Date(`${date}T00:00:00Z`);
-  return `${DOW[d.getUTCDay()]} · ${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+  return `${DOW[d.getUTCDay()]}, ${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 };
 const shortDay = (date) => `${MON[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8))}`;
 function prettyRange(from, to) {
@@ -59,7 +59,7 @@ function prettyRange(from, to) {
 const rec = () => Store.day(S.store, S.date, S.today);
 const keep = () => Store.save(S.store);
 const nameOf = (t) => (t.name.toUpperCase() === t.coin ? t.name : `${t.name} (${t.coin})`);
-const stateOf = (e) => (e.unfilled ? 'not filled' : e.passed ? 'passed' : M.fmtR(e.youR));
+const stateOf = (e) => (e.unfilled ? 'Not filled' : e.passed ? 'Passed' : M.fmtR(e.youR));
 
 let toastTimer = 0;
 function toast(text) {
@@ -152,14 +152,14 @@ function renderAccount() {
   if (inn || owner) {
     const b = document.createElement('b'), i = document.createElement('i');
     b.textContent = inn ? acct.user.name : owner;
-    i.textContent = !inn ? (acct.known ? 'logged out on this device' : 'not saved yet: offline') : acct.state === 'waiting' ? 'not saved yet: will try again' : acct.state === 'saving' ? 'saving…' : 'saved to your account';
+    i.textContent = !inn ? (acct.known ? 'Logged out on this device' : 'Not saved yet: offline') : acct.state === 'waiting' ? 'Not saved yet: will try again' : acct.state === 'saving' ? 'Saving…' : 'Saved to your account';
     i.className = inn && acct.state === 'saved' ? '' : 'wait';
-    text.append(b, ' · ', i);
-  } else text.textContent = 'playing as a guest · your rating lives in this browser';
+    text.append(b, ' ', i);
+  } else text.textContent = 'You are playing as a guest. Your rating is kept in this browser.';
   $('sum-keep').hidden = inn || !!owner || !acct.on;
   const top = $('top-acct');
   top.hidden = line.hidden;
-  top.textContent = inn ? acct.user.name : owner ? 'log in' : 'sign up';
+  top.textContent = inn ? acct.user.name : owner ? 'Log in' : 'Sign up';
   top.classList.toggle('gold', !inn);
   top.classList.toggle('ghost', inn);
   const kept = inn ? 'Your record and your rating are kept with your account, and in this browser.' : acct.on ? 'Your record and your rating are kept in this browser only, unless you make an account.' : null;
@@ -170,7 +170,7 @@ function renderAccount() {
   if (inn) {
     $('acct-who').textContent = acct.user.name;
     $('acct-mail').textContent = acct.user.email ?? 'none yet';
-    $('acct-em').querySelector('summary').textContent = acct.user.email ? 'change my email' : 'add my email';
+    $('acct-em').querySelector('summary').textContent = acct.user.email ? 'Change my email' : 'Add my email';
     const n = A.finished(A.carried(S.store));
     $('acct-state').textContent = acct.state === 'waiting' ? "Your latest rounds aren't saved to your account yet. They will be, once 7tics can be reached." : `${n} round${n === 1 ? '' : 's'} saved to your account.`;
   }
@@ -274,12 +274,12 @@ function setTab(tab) {
   $('tab-signup').setAttribute('aria-selected', String(fresh));
   $('tab-login').setAttribute('aria-selected', String(!fresh));
   $('f-email').hidden = $('acct-lead').hidden = !fresh;
-  $('l-name').textContent = fresh ? 'username' : 'username or email';
+  $('l-name').textContent = fresh ? 'Username' : 'Username or email';
   name.maxLength = fresh ? A.NAME_MAX : A.EMAIL_MAX;
   if (fresh && name.value.includes('@')) name.value = '';
   $('acct-pass').autocomplete = fresh ? 'new-password' : 'current-password';
-  $('acct-go').textContent = fresh ? 'sign up' : 'log in';
-  $('acct-title').textContent = fresh ? 'keep your rating' : 'welcome back';
+  $('acct-go').textContent = fresh ? 'Sign up' : 'Log in';
+  $('acct-title').textContent = fresh ? 'Keep your rating' : 'Welcome back';
   $('acct-err').textContent = '';
   $('acct-forgot').hidden = fresh || !acct.mail;
   $('acct-note').textContent = fresh
@@ -290,7 +290,7 @@ const busy = (form, on) => form.querySelectorAll('button, input').forEach((el) =
 function showHide(input, btn) {
   const on = input.type === 'password';
   input.type = on ? 'text' : 'password';
-  btn.textContent = on ? 'hide' : 'show';
+  btn.textContent = on ? 'Hide' : 'Show';
   btn.setAttribute('aria-pressed', String(on));
 }
 // This browser is now `user`'s: logged in by signing up, logging in or a reset link.
@@ -320,7 +320,7 @@ async function submitAccount(ev) {
   try {
     const user = fresh ? await A.signUp(email, name, pass) : await A.logIn(name, pass);
     $('acct-pass').value = '';
-    entered(user, fresh ? `you're in, ${user.name}` : `welcome back, ${user.name}`, fresh);
+    entered(user, fresh ? `You're in, ${user.name}` : `Welcome back, ${user.name}`, fresh);
   } catch (e) {
     err.textContent = errorWords(e);
   }
@@ -389,7 +389,7 @@ async function submitReset(ev) {
     if (acct.user && !acct.claim) await A.sync(A.carried(S.store)).catch(() => {});   // whoever was logged in here keeps their rounds
     const user = await A.reset(acct.token, pass);
     $('rs-pass').value = '';
-    entered(user, `new password saved, ${user.name}`);
+    entered(user, `New password saved, ${user.name}`);
   } catch (e) {
     if (e.what === 'expired') deadLink();
     else err.textContent = errorWords(e);
@@ -412,7 +412,7 @@ async function logOut() {
     S.store.days = {};
     keep();
     $('acct').close();
-    toast('logged out');
+    toast('Logged out');
     openDay(S.today);
   } catch (e) {
     if (e.what === 'signed_out') {
@@ -472,7 +472,7 @@ async function deleteAccount(ev) {
     S.store.owner = null;   // the rounds stay in this browser, as a guest's
     keep();
     $('acct').close();
-    toast('account deleted');
+    toast('Account deleted');
     renderAccount();
   } catch (e) {
     err.textContent = e.what === 'no_match' ? "That's not your password." : errorWords(e);
@@ -535,11 +535,11 @@ async function openDay(date, then) {
   renderLobby();
   try {
     const r = await fetch(`/api/daily/${date}`);
-    if (r.status === 403) throw new Error("that day hasn't started yet");
-    if (!r.ok) throw new Error("couldn't load the charts. try again in a moment");
+    if (r.status === 403) throw new Error("That day hasn't started yet.");
+    if (!r.ok) throw new Error("Couldn't load the charts. Try again in a moment.");
     S.set = await r.json();
   } catch (e) {
-    $('lobby-msg').textContent = e.message || "couldn't load the charts";
+    $('lobby-msg').textContent = e.message || "Couldn't load the charts.";
   }
   renderLobby();
   if (S.set && then) then();
@@ -547,31 +547,33 @@ async function openDay(date, then) {
 
 function renderLobby() {
   const set = S.set, late = S.date !== S.today, r = S.store.days[S.date];
-  $('day-num').textContent = set ? pad3(set.n) : '···';
+  $('day-num').textContent = set ? pad3(set.n) : '';
   $('day-of').textContent = set ? `of ${set.of}` : ' ';
-  $('day-date').textContent = `${late ? 'catching up · ' : ''}${prettyDay(S.date)}`;
+  $('day-title').textContent = late ? 'A day you missed' : "Today's three";
+  $('day-date').textContent = prettyDay(S.date);
   const done = r?.rounds.length ?? 0;
   document.querySelectorAll('#deck .card').forEach((card, i) => {
-    card.className = `card c${i + 1}`;
+    card.className = 'card';
     const st = card.querySelector('.state'), e = r?.rounds[i];
     if (e) {
       card.classList.add(M.markOf(e));
       st.textContent = stateOf(e);
     } else if (i === done && set) {
       card.classList.add('upnext');
-      st.textContent = 'up next';
+      st.textContent = 'Up next';
     } else st.textContent = '';
   });
+  thumbs();
   const play = $('play');
   play.disabled = !set;
-  play.textContent = !set ? 'loading…' : r?.done ? 'see your result' : done || r?.pending ? `keep going · ${done + 1} of 3` : late ? `play day ${pad3(set.n)}` : 'play today';
-  if (set) $('lobby-msg').textContent = late && !r?.done ? 'a day played late fills its square, but not your streak' : '';
+  play.textContent = !set ? 'Loading…' : r?.done ? 'See your result' : r?.pending ? `Continue chart ${done + 1} of 3` : done ? `Play chart ${done + 1} of 3` : late ? `Play day ${pad3(set.n)}` : "Play today's charts";
+  if (set) $('lobby-msg').textContent = late && !r?.done ? 'A day played late fills its square, but not your streak.' : '';
   setGhost($('lobby-ghost'), 'smug');
 
   const life = Store.lifetime(S.store), live = Store.liveDone(S.store), rating = Store.rating(S.store);
+  $('stats').hidden = !life.days;   // a record of zeros says nothing: it shows once a day has been played
   $('st-streak').textContent = E.streak(live, S.today);
   $('st-best').textContent = E.bestStreak(live);
-  $('st-days').textContent = life.days;
   $('st-r').textContent = M.fmtR(life.r);
   $('st-rating').textContent = rating.r.toFixed(0);
   $('rating-text').textContent = M.ratingText(rating);
@@ -618,12 +620,15 @@ function renderYear() {
   }
   const r = S.store.days[S.sel];
   pick.hidden = false;
+  const text = $('pick-text');
   if (r?.done) {
-    $('pick-text').textContent = `${shortDay(S.sel)} · ${M.fmtR(M.dayR(r.rounds))}`;
-    $('pick-go').textContent = 'see it';
+    const b = document.createElement('b');
+    b.textContent = M.fmtR(M.dayR(r.rounds));
+    text.replaceChildren(`${shortDay(S.sel)} `, b);
+    $('pick-go').textContent = 'See this day';
   } else {
-    $('pick-text').textContent = `${shortDay(S.sel)} · ${S.sel === S.today ? 'today' : 'not played yet'}`;
-    $('pick-go').textContent = S.sel === S.today ? 'play today' : 'play it late';
+    text.textContent = `${shortDay(S.sel)}, ${S.sel === S.today ? 'today' : 'not played yet'}`;
+    $('pick-go').textContent = S.sel === S.today ? "Play today's charts" : 'Play this day late';
   }
 }
 
@@ -671,8 +676,9 @@ function startRound(i, again = false) {
   });
   chart.resize();
   chart.setRound(round, S.m);
-  $('rtitle').textContent = `${again ? 'practice' : `chart ${i + 1} of 3`} · ${round.tf}`;
-  $('lock-text').textContent = `${round.hist} candles · locked view`;
+  $('rtitle').textContent = again ? 'Practice' : `Chart ${i + 1} of 3`;
+  $('rtf').textContent = `${round.tf} candles`;
+  $('lock-text').textContent = `${round.hist} candles, view locked`;
   $('ghost-rule').innerHTML = `<b>${cap(M.ghostName(S.ghost))}</b> runs beside you. ${M.ghostRule(S.ghost, S.habits)}`;
   setGhost($('ghost-face'), 'idle');
   pips();
@@ -681,16 +687,15 @@ function startRound(i, again = false) {
   if (S.m.stage === 'choose') splash(i, round, again);
 }
 
-const ROUNDS = [['⚡', 'the quick one'], ['🌊', 'the mid'], ['🐋', 'the big one']];
+const ROUNDS = ['The quick one', 'The middle one', 'The big one'];
 let splashTimer = 0;
 function splash(i, round, again) {
   const el = $('splash');
   clearTimeout(splashTimer);
   el.hidden = true;
   if (FX.calm()) return;
-  el.querySelector('.em').textContent = again ? '🔁' : ROUNDS[i][0];
-  el.querySelector('b').textContent = again ? 'same chart again' : ROUNDS[i][1];
-  el.querySelector('i').textContent = again ? 'practice: not rated' : `chart ${i + 1} of 3 · ${round.tf} candles`;
+  el.querySelector('b').textContent = again ? 'Same chart again' : ROUNDS[i];
+  el.querySelector('i').textContent = again ? 'Practice: not rated' : `Chart ${i + 1} of 3, ${round.tf} candles`;
   void el.offsetWidth;
   el.hidden = false;
   splashTimer = setTimeout(() => (el.hidden = true), 1150);
@@ -728,7 +733,7 @@ function aim(side) {
   if ((S.store.hints ?? 0) < 3) {
     S.store.hints = (S.store.hints ?? 0) + 1;
     keep();
-    bubble('drag the lines. red is where you are wrong: it always costs 1R. drag the gold one to wait for a better price.', 5200);
+    bubble('Drag the lines. Red is where you are wrong: it always costs 1R. Drag the gold one to wait for a better price.', 5200);
   }
 }
 function retarget() {   // a target nobody placed stays at its R when the stop moves
@@ -765,12 +770,12 @@ function planText() {
   if (!m.aimed) return;
   const e = m.planEntry, dist = Math.abs(e - m.stop) / m.typical(), t = m.target;
   $('v-entry').textContent = E.fmtPx(e);
-  $('n-entry').textContent = m.entryAt == null ? 'the price now' : 'waits for the price';
+  $('n-entry').textContent = m.entryAt == null ? 'at the price now' : 'waits for the price';
   $('v-stop').textContent = E.fmtPx(m.stop);
   const n = $('n-stop'), off = dist < M.MIN_STOP || dist > M.MAX_STOP;
   n.textContent = `${dist.toFixed(1)} candles${dist < M.MIN_STOP ? ': inside the noise' : dist > M.MAX_STOP ? ': too far to be wrong' : ' away'}`;
   n.classList.toggle('warn', off);
-  $('v-target').textContent = t == null ? 'none' : E.fmtPx(t);
+  $('v-target').textContent = t == null ? 'None' : E.fmtPx(t);
   $('n-target').textContent = t == null ? 'out by hand' : `+${(Math.abs(t - e) / m.oneRAimed).toFixed(2)}R`;
   document.querySelectorAll('#rchips button').forEach((b) => {
     const r = b.dataset.r === 'none' ? null : Number(b.dataset.r);
@@ -780,16 +785,16 @@ function planText() {
 function go(why) {
   const m = S.m;
   if (!m.aimed) return;
-  if (!doAct('go', { side: m.aimed, entry: m.entryAt, stop: m.stop, target: m.target, why })) return toast('the stop has to be on the losing side of the entry');
+  if (!doAct('go', { side: m.aimed, entry: m.entryAt, stop: m.stop, target: m.target, why })) return toast('The stop has to be on the losing side of the entry');
   FX.sfx.lock();
   FX.buzz(12);
-  if (m.waiting) toast(`your order waits at ${E.fmtPx(m.waitingPx)}`);
+  if (m.waiting) toast(`Your order waits at ${E.fmtPx(m.waitingPx)}`);
 }
 
 // ---- in the trade
 
 function moveStop(px) {
-  if (!doAct('stop', px)) toast('the stop stays on the losing side of the price');
+  if (!doAct('stop', px)) toast('The stop stays on the losing side of the price');
   else FX.sfx.snap();
 }
 function getOut() {
@@ -837,7 +842,7 @@ function frame(now) {
   const bar = m.d.bars[m.at - 1], t = m.tries[m.tries.length - 1];
   if (was.waiting && m.in) {
     FX.sfx.lock();
-    toast(`in at ${E.fmtPx(m.entry)}`);
+    toast(`In at ${E.fmtPx(m.entry)}`);
   } else if (m.in) FX.sfx.tick(bar[3] >= bar[0]);
   const closed = !m.in && (was.in || m.tries.length > was.tries);   // by the stop, the target, or time
   if (closed) {
@@ -875,30 +880,30 @@ function render() {
     $('acts-trade').hidden = !m.in;
     $('acts-wait').hidden = !m.waiting;
     $('acts-out').hidden = m.in || m.waiting;
-    $('b-pause').textContent = m.stage === 'paused' ? 'hold ▶' : 'pause';
+    $('b-pause').textContent = m.stage === 'paused' ? 'Hold' : 'Pause';
     $('b-pause').classList.toggle('gold', m.stage === 'paused');
-    $('b-pause').classList.toggle('ghost', m.stage !== 'paused');
     $('b-try-long').disabled = $('b-try-short').disabled = !m.canAim();
     $('stage').classList.toggle('asking', m.stage === 'paused');
   } else $('stage').classList.remove('asking');
   hud();
 }
+const raceWords = (you, ghost) => `<span>You <b class="${rMark(you)}">${M.fmtR(you)}</b></span><span>Ghost <b>${M.fmtR(ghost)}</b></span>`;
 function hud() {
   const m = S.m, has = m.tries.length > 0, r = has ? m.markR(m.lastPx) : 0, live = $('live');
-  live.textContent = has ? M.fmtR(r) : m.waiting ? 'waiting' : '0.00R';
+  live.textContent = has ? M.fmtR(r) : '0.00R';   // an order that waits has made nothing yet: the title says it waits
   live.className = `live ${!has ? 'idle' : r > 0.0049 ? 'up' : r < -0.0049 ? 'down' : ''}`;
-  $('count').textContent = `${m.played} / ${m.total} candles`;
+  $('count').textContent = `${m.played} of ${m.total} candles`;
   $('progress').hidden = m.played === 0;
   $('progress').firstElementChild.style.width = `${(m.played / m.total) * 100}%`;
   const race = $('race');
   race.hidden = !has;
-  if (has) race.innerHTML = `you <b class="${rMark(r)}">${M.fmtR(r)}</b> · ghost <b>${M.fmtR(m.ghostLine[m.ghostLine.length - 1] ?? 0)}</b>`;
+  if (has) race.innerHTML = raceWords(r, m.ghostLine[m.ghostLine.length - 1] ?? 0);
   document.querySelectorAll('#speed button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === (S.store.speed ?? 0))));
 }
 
 // ---- the reveal
 
-const STAMP = { stop: 'STOPPED OUT', target: 'TARGET HIT', time: "TIME'S UP", trend_break: 'OUT: TREND BROKE', comfort: 'OUT BY HAND', skipped: 'OUT BY HAND' };
+const STAMP = { stop: 'Stopped out', target: 'Target hit', time: "Time's up", trend_break: 'Out: trend broke', comfort: 'Out by hand', skipped: 'Out by hand' };
 function finishRound() {
   const m = S.m, o = m.result, round = S.set.rounds[S.i], r = rec();
   if (!o || S.view === 'result') return;
@@ -922,10 +927,10 @@ function finishRound() {
   $('progress').hidden = true;
   // The race as it ended: the ghost ran on by its rule after the player was out.
   $('race').hidden = o.passed;
-  $('race').innerHTML = `you <b class="${rMark(o.youR)}">${M.fmtR(o.youR)}</b> · ghost <b>${M.fmtR(o.ghostR)}</b>`;
+  $('race').innerHTML = raceWords(o.youR, o.ghostR);
 
   const mark = M.markOf(e), stamp = $('stamp'), big = $('res-r');
-  stamp.textContent = o.unfilled ? 'NOT FILLED' : o.passed ? 'STAYED OUT' : o.out === 'stop' && o.firstR > 0 ? 'STOP KEPT IT' : STAMP[o.out] ?? 'OUT';
+  stamp.textContent = o.unfilled ? 'Not filled' : o.passed ? 'Stayed out' : o.out === 'stop' && o.firstR > 0 ? 'Stop kept it' : STAMP[o.out] ?? 'Out';
   stamp.className = `stamp ${mark}`;
   big.className = `bigr ${mark}`;
   if (o.passed) big.textContent = '0R';
@@ -942,15 +947,16 @@ function finishRound() {
   rl.className = `ratingl ${S.again ? '' : now.r > S.before.r + 0.5 ? 'up' : now.r < S.before.r - 0.5 ? 'down' : ''}`;
 
   const t = round.truth;
+  $('rv-tf').textContent = `${round.tf} candles`;
   $('rv-when').textContent = '';
-  FX.scramble($('rv-name'), nameOf(t).toUpperCase(), 850).then(() => {
-    $('rv-when').textContent = `· ${round.tf} candles · ${prettyRange(t.from, t.to)}`;
+  FX.scramble($('rv-name'), nameOf(t), 850).then(() => {
+    $('rv-when').textContent = prettyRange(t.from, t.to);
   });
   FX.sfx.reveal();
-  const twist = [t.kind === 'tradfi' ? 'tradfi: the weekend is not drawn' : '', t.flip ? 'plot twist: you saw it upside down 🙃' : '', t.note ? `this was during ${t.note}` : ''].filter(Boolean).join(' · ');
+  const twist = [t.flip ? 'Plot twist: you saw it upside down.' : '', t.kind === 'tradfi' ? 'TradFi: the weekend is not drawn.' : '', t.note ? `This was during ${t.note}.` : ''].filter(Boolean).join(' ');
   $('rv-twist').hidden = !twist;
   $('rv-twist').textContent = twist;
-  $('b-next').textContent = S.i < 2 ? 'next chart →' : 'see your day →';
+  $('b-next').textContent = S.i < 2 ? 'Next chart' : 'See your day';
   $('p-result').scrollTop = 0;
 }
 
@@ -973,7 +979,7 @@ function bubble(text, ms = 3200) {
 function locked() {
   if (S.view === 'result' || performance.now() - bubbleAt < 4000) return;
   bubbleAt = performance.now();
-  bubble("no scrolling, no zoom. these candles are everything anyone gets today. that's the game.");
+  bubble("No scrolling, no zoom. These candles are everything anyone gets today. That's the game.");
 }
 
 // ============================================================ the day's result
@@ -1002,6 +1008,50 @@ function spark(cv, round, e) {
   g.fill();
 }
 
+// A card of the lobby's three: the candles the round opens with, and, once it is played, how it went from there.
+function thumb(cv, round, e) {
+  const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, g = cv.getContext('2d');
+  if (!w || !h) return;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  g.scale(dpr, dpr);
+  if (!round) return;
+  const bars = round.bars.slice(0, e ? round.bars.length : round.hist), P = palette();
+  const lo = Math.min(...bars.map((b) => b[2])), hi = Math.max(...bars.map((b) => b[1]));
+  const step = w / bars.length, y = (p) => 2 + ((hi - p) / (hi - lo || 1)) * (h - 4);
+  const mark = e ? M.markOf(e) : '', after = mark === 'win' ? P.upT : mark === 'loss' ? P.downT : P.neutral;
+  if (step >= 2.6) {   // room for candles
+    const body = Math.max(1, Math.floor(step * 0.62));
+    bars.forEach((b, i) => {
+      const x = i * step + step / 2, up = b[3] >= b[0];
+      g.globalAlpha = e && i < round.hist ? 0.4 : 1;
+      g.fillStyle = up ? P.up : P.down;
+      g.fillRect(Math.round(x) - 0.5, y(b[1]), 1, Math.max(1, y(b[2]) - y(b[1])));
+      g.fillRect(Math.round(x - body / 2), y(Math.max(b[0], b[3])), body, Math.max(1, Math.abs(y(b[0]) - y(b[3]))));
+    });
+    g.globalAlpha = 1;
+  } else {             // a phone's card: the closes as one line
+    const line = (from, to, color) => {
+      g.strokeStyle = color;
+      g.lineWidth = 1.6;
+      g.lineJoin = 'round';
+      g.beginPath();
+      for (let i = from; i <= to; i++) g[i === from ? 'moveTo' : 'lineTo'](i * step + step / 2, y(bars[i][3]));
+      g.stroke();
+    };
+    line(0, Math.min(bars.length, round.hist) - 1, alpha(P.text, e ? 0.45 : 0.8));
+    if (e) line(round.hist - 1, bars.length - 1, after);
+  }
+  if (e) {             // where the round began
+    g.fillStyle = P.hot;
+    g.fillRect(Math.round((round.hist - 0.5) * step), 0, 1, h);
+  }
+}
+function thumbs() {
+  const r = S.store.days[S.date];
+  document.querySelectorAll('#deck .thumb').forEach((cv, i) => thumb(cv, S.set?.rounds[i], r?.rounds[i]));
+}
+
 // The day as the numbers that are shown and shared.
 function dayOf() {
   const r = rec(), mine = Store.timeline(S.store).filter((x) => x.date === S.date);
@@ -1023,7 +1073,6 @@ function showSummary(fresh = false) {
   total.className = `total ${mark}`;
   if (fresh) FX.countUp(0, d.total, (v) => (total.textContent = M.fmtR(v)), 1100);
   else total.textContent = M.fmtR(d.total);
-  $('sum-vs').textContent = 'that was the match';
   $('sum-from').textContent = d.from.r.toFixed(0);
   const to = $('sum-to');
   to.textContent = d.to.r.toFixed(0);
@@ -1031,16 +1080,17 @@ function showSummary(fresh = false) {
   $('sum-delta').textContent = moved ? `${moved > 0 ? '+' : '−'}${Math.abs(moved)}` : 'no change';
   $('sum-rating-text').textContent = M.ratingText(d.to);
   setGhost($('sum-ghost'), moved > 0 ? 'sad' : moved < 0 ? 'smug' : 'idle');
-  $('sum-streak').textContent = !d.live ? 'played late: it fills the square, not the streak' : d.streak > 1 ? `🔥 ${d.streak} days in a row` : '🔥 day one of a streak';
+  $('sum-streak').textContent = !d.live ? 'Played late: it fills the square, not the streak.' : d.streak > 1 ? `${d.streak} days in a row` : 'Day one of a streak';
   $('sum-msg').textContent = '';
   $('sum-lines').innerHTML = d.rounds.map((e, i) => `<li class="${e.faults?.length ? 'watch' : ''}">${M.roundLine(e, i)}</li>`).join('');
   const f = M.focus(Store.entries(S.store));
-  $('sum-focus').innerHTML = `<b>take one thing along:</b> ${f.text}.${f.why ? ` <span>${f.why}</span>` : ''}`;
+  $('sum-focus').innerHTML = `<b>Take one thing along</b>${cap(f.text)}.${f.why ? `<span>${f.why}</span>` : ''}`;
   $('recap').innerHTML = set.rounds.map((round, i) => {
     const e = d.rounds[i], tr = round.truth, m = M.markOf(e);
+    const facts = [`${round.tf} candles`, tr.kind === 'tradfi' ? 'TradFi' : '', prettyRange(tr.from, tr.to), tr.flip ? 'shown upside down' : '', tr.note ?? ''].filter(Boolean);
     return `<li><canvas data-spark="${i}"></canvas><div class="what"><b>${nameOf(tr)}</b>
-<span>${round.tf}${tr.kind === 'tradfi' ? ' · tradfi' : ''} · ${prettyRange(tr.from, tr.to)}${tr.flip ? ' · upside down' : ''}${tr.note ? ` · ${tr.note}` : ''}</span></div>
-<div class="r ${m}">${stateOf(e)}<small>${M.traded(e) ? `ghost ${M.fmtR(e.ghostR)}` : ''}</small></div></li>`;
+<span>${facts.map((x) => `<i>${x}</i>`).join('')}</span></div>
+<div class="r ${m}">${stateOf(e)}<small>${M.traded(e) ? `Ghost ${M.fmtR(e.ghostR)}` : ''}</small></div></li>`;
   }).join('');
   document.querySelectorAll('[data-spark]').forEach((cv) => spark(cv, set.rounds[cv.dataset.spark], d.rounds[cv.dataset.spark]));
   if (fresh && moved > 0) setTimeout(() => FX.confetti(innerWidth / 2, innerHeight * 0.35, { count: 160 }), 500);
@@ -1050,7 +1100,7 @@ function showSummary(fresh = false) {
   const tick = () => {
     const now = new Date(), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((end - now) / 1000));
     const hh = String(Math.floor(s / 3600)).padStart(2, '0'), mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
-    $('sum-next').innerHTML = S.date === S.today ? `next 3 charts in <b>${hh}:${mm}:${ss}</b>` : "that was a late one. today's three are waiting";
+    $('sum-next').innerHTML = S.date === S.today ? `Next 3 charts in <b>${hh}:${mm}:${ss}</b>` : "That was a late one. Today's three are waiting.";
     if (E.localDate() !== S.today) location.reload();
   };
   tick();
@@ -1062,7 +1112,7 @@ async function share() {
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text });
     await navigator.clipboard.writeText(text);
-    toast('copied. go post it');
+    toast('Copied. Go post it.');
   } catch (e) {
     if (e?.name !== 'AbortError') $('sum-msg').textContent = text;
   }
@@ -1081,7 +1131,6 @@ async function saveCard() {
     link.download = file.name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-    toast('card saved');
   }, 'image/png');
 }
 
@@ -1089,6 +1138,7 @@ async function saveCard() {
 
 function wire() {
   $('play').addEventListener('click', enter);
+  new ResizeObserver(thumbs).observe($('deck'));   // the three small charts are drawn at the size their cards have
   $('skin').addEventListener('click', () => {
     const to = setSkin(nextSkin());
     setPalette(palette());
@@ -1096,7 +1146,8 @@ function wire() {
       const e = S.store.days[S.date]?.rounds[cv.dataset.spark];
       if (e && S.set) spark(cv, S.set.rounds[cv.dataset.spark], e);
     });
-    toast(`skin: ${to}`);
+    thumbs();
+    $('skin').title = `Change the colours (now: ${to})`;
     FX.sfx.tap();
   });
   $('grid').addEventListener('click', (e) => {

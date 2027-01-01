@@ -1,24 +1,18 @@
-// card.mjs — the day's result as a picture to post: 1080 x 1350, drawn on a canvas from the same numbers the page shows.
+// card.mjs — the day's result as a picture to post: 1080 x 1350, drawn on a canvas from the same numbers the page shows,
+// in the page's own faces and colours: the gold day badge, the three squares, and the day's R as the one big thing.
 import { fmtR, markOf, ratingMove } from './match.mjs';
 import { alpha, palette } from './theme.mjs';
 
-const DISP = '"Fredoka", "Nunito", system-ui, sans-serif';
+const DISP = '"Anybody", "Instrument Sans", system-ui, sans-serif';
+const BODY = '"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
 const SIGN = { win: 'W', loss: 'L', flat: '=', skip: '–' };
-
-function blob(g, x, y, r, color, a) {
-  const grad = g.createRadialGradient(x, y, 0, x, y, r);
-  grad.addColorStop(0, alpha(color, a));
-  grad.addColorStop(1, alpha(color, 0));
-  g.fillStyle = grad;
-  g.fillRect(x - r, y - r, 2 * r, 2 * r);
-}
 
 // `rounds`: the day's three finished rounds; `from`, `to`: the rating before the first and after the last.
 export async function shareCard({ n, rounds, total, streak, from, to }) {
   try {
-    await Promise.all([document.fonts.load(`700 100px ${DISP}`), document.fonts.ready]);
+    await Promise.all([document.fonts.load(`900 expanded 100px ${DISP}`), document.fonts.load(`600 40px ${BODY}`), document.fonts.ready]);
   } catch {}
-  const W = 1080, H = 1350, c = document.createElement('canvas');
+  const W = 1080, H = 1350, M = 88, c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d');
@@ -28,87 +22,94 @@ export async function shareCard({ n, rounds, total, streak, from, to }) {
   const EDGE = { win: P.upD, loss: P.downD, flat: P.hotD, skip: P.creamD };
   const ON = { win: P.onUp, loss: P.onDown, flat: P.onHot, skip: P.ink };
   const TEXT = { win: P.upT, loss: P.downT, skip: P.neutral };
-  const bg = g.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, P.bg2);
-  bg.addColorStop(1, P.bg);
-  g.fillStyle = bg;
+  // The widest a line of text may be: it is made smaller until it fits.
+  const fit = (text, font, size, max) => {
+    for (; size > 20; size -= 4) {
+      g.font = font(size);
+      if (g.measureText(text).width <= max) break;
+    }
+    return size;
+  };
+  g.fillStyle = P.bg;
   g.fillRect(0, 0, W, H);
-  blob(g, 120, 80, 640, P.hot, 0.26);
-  blob(g, 1000, 1250, 640, P.down, 0.16);
-  blob(g, 900, 300, 380, P.pop, 0.14);
-  g.fillStyle = alpha(P.text, 0.07);
-  for (let y = 30; y < H; y += 44) for (let x = 30; x < W; x += 44) g.fillRect(x, y, 3, 3);
 
   g.textBaseline = 'alphabetic';
   g.textAlign = 'left';
   g.fillStyle = P.text;
-  g.font = `700 76px ${DISP}`;
-  g.fillText('7tics', 80, 150);
+  g.font = `900 expanded 84px ${DISP}`;
+  g.fillText('7tics', M, 176);
   const bw = g.measureText('7tics').width;
+  g.fillStyle = alpha(P.text, 0.7);
+  g.font = `500 44px ${BODY}`;
+  g.fillText('daily', M + bw + 22, 176);
+
+  // The day: the lobby's gold key cap, lit from the upper left, and the one thing on the card that is turned.
+  const B = 250, bx = W - M - B + 6, by = 84;
   g.save();
-  g.translate(80 + bw + 30, 112);
-  g.rotate(-0.07);
+  g.translate(bx + B / 2, by + B / 2);
+  g.rotate(-0.105);
   g.fillStyle = P.hotD;
   g.beginPath();
-  g.roundRect(0, 6, 170, 64, 32);
+  g.roundRect(-B / 2, -B / 2 + 16, B, B, B * 0.3);
   g.fill();
-  g.fillStyle = P.hot;
+  const gold = g.createLinearGradient(-B / 2, -B / 2, B / 2, B / 2);
+  gold.addColorStop(0, P.hotHi);
+  gold.addColorStop(0.52, P.hot);
+  gold.addColorStop(1, P.hotLo);
+  g.fillStyle = gold;
   g.beginPath();
-  g.roundRect(0, -2, 170, 64, 32);
+  g.roundRect(-B / 2, -B / 2, B, B, B * 0.3);
   g.fill();
   g.fillStyle = P.onHot;
-  g.font = `700 42px ${DISP}`;
   g.textAlign = 'center';
-  g.fillText('daily', 85, 44);
+  g.font = `700 36px ${DISP}`;
+  g.fillText('Day', 0, -52);
+  g.font = `900 expanded 96px ${DISP}`;
+  g.fillText(String(n).padStart(3, '0'), 0, 42);
   g.restore();
 
+  // The three rounds, left to right.
+  const size = 176, gap = 24, y0 = 470;
   g.textAlign = 'center';
-  g.fillStyle = P.info;
-  g.font = `600 52px ${DISP}`;
-  g.fillText(`day ${String(n).padStart(3, '0')}`, W / 2, 330);
-
-  const size = 210, gap = 40, x0 = (W - 3 * size - 2 * gap) / 2, y0 = 400;
   rounds.forEach((r, i) => {
-    const m = markOf(r), x = x0 + i * (size + gap);
+    const m = markOf(r), x = M + i * (size + gap);
     g.fillStyle = EDGE[m];
     g.beginPath();
-    g.roundRect(x, y0 + 18, size, size, 60);
+    g.roundRect(x, y0 + 12, size, size, 40);
     g.fill();
     g.fillStyle = FILL[m];
     g.beginPath();
-    g.roundRect(x, y0, size, size, 60);
+    g.roundRect(x, y0, size, size, 40);
     g.fill();
     g.fillStyle = ON[m];
-    g.font = `700 110px ${DISP}`;
-    g.fillText(SIGN[m], x + size / 2, y0 + size / 2 + 38);
+    g.font = `900 expanded 96px ${DISP}`;
+    g.fillText(SIGN[m], x + size / 2, y0 + size / 2 + 34);
   });
 
+  // The day's R: as wide as the card lets it be.
   const mark = total > 0.0049 ? 'win' : total < -0.0049 ? 'loss' : 'skip';
-  g.fillStyle = alpha(P.ink, 0.28);
-  g.font = `700 250px ${DISP}`;
-  g.fillText(fmtR(total), W / 2, 912);
+  const big = (s) => `900 expanded ${s}px ${DISP}`;
+  g.textAlign = 'left';
+  g.font = big(fit(fmtR(total), big, 300, W - 2 * M));
   g.fillStyle = TEXT[mark];
-  g.fillText(fmtR(total), W / 2, 900);
+  g.fillText(fmtR(total), M - 8, 944);
 
   g.fillStyle = P.text;
-  g.font = `700 62px ${DISP}`;
-  g.fillText(`rating ${ratingMove(from, to)}`, W / 2, 1020);
+  g.font = `800 56px ${DISP}`;
+  g.fillText(`Rating ${ratingMove(from, to)}`, M, 1050);
   if (streak > 1) {
     g.fillStyle = P.hotT;
-    g.font = `700 56px ${DISP}`;
-    g.fillText(`${streak} days in a row`, W / 2, 1110);
+    g.font = `800 44px ${DISP}`;
+    g.fillText(`${streak} days in a row`, M, 1114);
   }
 
-  g.fillStyle = P.hotD;
-  g.beginPath();
-  g.roundRect(W / 2 - 250, 1190, 500, 92, 46);
-  g.fill();
-  g.fillStyle = P.hot;
-  g.beginPath();
-  g.roundRect(W / 2 - 250, 1180, 500, 92, 46);
-  g.fill();
-  g.fillStyle = P.onHot;
-  g.font = `700 50px ${DISP}`;
-  g.fillText('7tics.com/play', W / 2, 1243);
+  g.fillStyle = alpha(P.text, 0.16);
+  g.fillRect(M, 1160, W - 2 * M, 2);
+  g.fillStyle = alpha(P.text, 0.7);
+  g.font = `500 38px ${BODY}`;
+  g.fillText('3 charts a day. No ticker, no date.', M, 1222);
+  g.fillStyle = P.hotT;
+  g.font = `800 44px ${DISP}`;
+  g.fillText('7tics.com/play', M, 1282);
   return c;
 }

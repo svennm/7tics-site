@@ -255,13 +255,20 @@ test('the game and its engine are served as a page and as modules', async () => 
   assert.match(page.headers.get('content-type'), /text\/html/);
   const html = await page.text();
   assert.match(html, /<canvas/);
-  assert.match(html, /why can't I scroll or zoom\?/);
+  assert.match(html, /Why can't I scroll or zoom\?/);
   for (const m of ['app', 'engine', 'match', 'chart', 'store', 'fx', 'card', 'theme']) {
     const r = await fetch(`${base}/assets/play/${m}.mjs`);
     assert.equal(r.status, 200, m);
     assert.match(r.headers.get('content-type'), /javascript/, m);
   }
   assert.equal((await fetch(`${base}/assets/play/play.css`)).status, 200);
+  // The page's three faces are its own files: it asks no other site for a font.
+  assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/);
+  for (const f of ['anybody', 'instrument-sans', 'jetbrains-mono']) {
+    const r = await fetch(`${base}/assets/play/fonts/${f}.woff2`);
+    assert.equal(r.status, 200, f);
+    assert.match(r.headers.get('content-type'), /font\/woff2/, f);
+  }
 });
 
 test('the sets are not served as files: a day is only reachable through the gate', async () => {
