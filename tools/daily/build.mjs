@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { HIST, PLAY } from '../../public/assets/play/engine.mjs';
 import { MIN15, parseKlines, join as joinBars, stretches, weekend } from './lib/klines.mjs';
 import { LORE, NAMES } from './lib/lore.mjs';
-import { RULE, TFS, pickYear } from './lib/pick.mjs';
+import { DEPTH, RULE, TFS, pickYear } from './lib/pick.mjs';
 import { seedOf } from './lib/rng.mjs';
 import { unzipOne } from './lib/zip.mjs';
 
@@ -166,7 +166,7 @@ async function main() {
     await writeFile(join(dir, `${dates[i]}.json`), JSON.stringify({ v: 2, day: dates[i], rounds: days[i] }) + '\n');
   }
   const manifest = {
-    v: 2, year: a.year, seed: a.seed, rule: RULE, sets: dates.length, rounds: dates.length * 3, hist: HIST, play: PLAY,
+    v: 2, year: a.year, seed: a.seed, rule: RULE, sets: dates.length, rounds: dates.length * 3, hist: HIST, play: PLAY, depth: DEPTH,
     source: `${HOST}/data/futures/um/monthly/klines/<symbol>/15m`, through, coins, ...stats,
   };
   await writeFile(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

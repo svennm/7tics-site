@@ -118,6 +118,31 @@ for (const year of YEARS) {
     assert.equal(manifest.rule, 3);
   });
 
+  test(`${year}: a round's longer timeframes reach 48 candles back, join on to its own candles, and hold nothing of the round`, () => {
+    const want = { '15m': ['1h', '4h', '1d'], '1h': ['4h', '1d'], '4h': ['1d'] }, per = { '15m': 1, '1h': 4, '4h': 16, '1d': 96 };
+    let have = 0, all = 0;
+    for (const s of sets) {
+      for (const r of s.rounds) {
+        for (const id of Object.keys(r.wide)) assert.ok(want[r.tf].includes(id), `${s.day} ${r.tf}: ${id}`);
+        all += want[r.tf].length;
+        for (const [id, w] of Object.entries(r.wide)) {
+          const at = `${s.day} ${r.tf} in ${id}`;
+          have += 1;
+          assert.equal(w.k, per[id] / per[r.tf], at);
+          assert.equal(w.older.length, manifest.depth, at);
+          assert.ok(Number.isInteger(w.off) && w.off >= 1 && w.off <= w.k, at);
+          assert.equal(w.head === null, w.off === w.k, `${at}: a head only where the round begins inside a long candle`);
+          const list = w.head ? [...w.older, w.head] : w.older;
+          for (const [o, h, l, c, v] of list) assert.ok(l > 0 && h >= Math.max(o, c) - 1e-9 && l <= Math.min(o, c) + 1e-9 && v >= 0, at);
+          // Each candle opens about where the one before it closed: they are one market, on the round's scale.
+          const next = [...list.slice(1).map((b) => b[0]), r.bars[0][0]], typical = r.bars.slice(0, HIST).reduce((a, b) => a + b[1] - b[2], 0) / HIST;
+          list.forEach((b, i) => assert.ok(Math.abs(next[i] - b[3]) <= 6 * typical * Math.sqrt(w.k), `${at}: candle ${i} closes at ${b[3]}, the next opens at ${next[i]}`));
+        }
+      }
+    }
+    assert.ok(have / all > 0.8, `${have} of ${all} longer timeframes are there`);
+  });
+
   test(`${year}: every round says when it stops to ask and which ghost it draws, from the seed alone`, () => {
     const picks = new Set();
     for (const s of sets) {
@@ -255,7 +280,7 @@ test('the game and its engine are served as a page and as modules', async () => 
   assert.match(page.headers.get('content-type'), /text\/html/);
   const html = await page.text();
   assert.match(html, /<canvas/);
-  assert.match(html, /Why can't I scroll or zoom\?/);
+  assert.match(html, /What can I do with the chart\?/);
   for (const m of ['app', 'engine', 'match', 'chart', 'store', 'fx', 'card', 'theme']) {
     const r = await fetch(`${base}/assets/play/${m}.mjs`);
     assert.equal(r.status, 200, m);

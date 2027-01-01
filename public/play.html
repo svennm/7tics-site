@@ -22,7 +22,7 @@ try {
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210d">
 <link rel="preload" href="/assets/play/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/play/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/play/play.css?v=20270101e">
+<link rel="stylesheet" href="/assets/play/play.css?v=20270102a">
 </head>
 <body>
 
@@ -132,14 +132,22 @@ try {
     <span class="rtf" id="rtf"></span>
     <span class="race" id="race" hidden></span>
     <span class="grow"></span>
-    <button class="lock" id="lock" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg><span id="lock-text">96 candles, view locked</span><u>Why?</u></button>
+    <button class="lock" id="lock" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="lock-text">Zoom, drag, change timeframe</span><u>How?</u></button>
   </div>
 
-  <div class="stage" id="stage">
-    <canvas id="chart" aria-label="The disguised chart: candles, a price axis on the right, and the lines of your plan: the entry, the stop and the target"></canvas>
-    <div class="progress" id="progress" hidden><i></i></div>
-    <div class="splash" id="splash" hidden><b></b><i></i></div>
-    <div class="bubble" id="bubble" hidden></div>
+  <div class="charts" id="charts">
+    <div class="stage" id="stage">
+      <canvas id="chart" aria-label="The disguised chart: candles, a price axis on the right, and the box of your plan: the entry, the stop and the target"></canvas>
+      <div class="lens" id="lens" role="group" aria-label="Timeframe of this chart"></div>
+      <button class="relook" id="relook" type="button" hidden>Reset view</button>
+      <div class="progress" id="progress" hidden><i></i></div>
+      <div class="splash" id="splash" hidden><b></b><i></i></div>
+      <div class="bubble" id="bubble" hidden></div>
+    </div>
+    <div class="beside" id="beside" hidden>
+      <div class="stage mini"><canvas id="beside-0" aria-label="The same market in longer candles"></canvas><div class="lens" id="lens-0" role="group" aria-label="Timeframe of this chart"></div></div>
+      <div class="stage mini"><canvas id="beside-1" aria-label="The same market in longer candles"></canvas><div class="lens" id="lens-1" role="group" aria-label="Timeframe of this chart"></div></div>
+    </div>
   </div>
 
   <div class="panel">
@@ -156,7 +164,7 @@ try {
         <button class="btn3d lime" id="b-long" type="button"><svg class="tri" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5l5 9H1z"/></svg>Go long</button>
       </div>
       <p class="tease"><span class="ghostface" id="ghost-face"></span><span id="ghost-rule"></span></p>
-      <p class="keys"><kbd>L</kbd>long<kbd>S</kbd>short<kbd>P</kbd>stay out</p>
+      <p class="keys"><kbd>L</kbd>long<kbd>S</kbd>short<kbd>P</kbd>stay out<kbd>, .</kbd>timeframe</p>
     </div>
 
     <!-- aim: the plan, and the reason that goes in with it -->
@@ -178,7 +186,7 @@ try {
         <button class="btn3d" id="b-notyet" type="button">Go back</button>
         <button class="btn3d" id="b-go" type="button">Go in, no reason</button>
       </div>
-      <p class="keys"><kbd>1–4</kbd>a reason<kbd>Enter</kbd>no reason<kbd>Esc</kbd>go back<kbd>↑↓</kbd>move the stop</p>
+      <p class="keys"><kbd>1–4</kbd>a reason<kbd>Enter</kbd>no reason<kbd>Esc</kbd>go back<kbd>↑↓</kbd>move the stop<kbd>, .</kbd>timeframe</p>
     </div>
 
     <!-- play: the round runs -->
@@ -287,9 +295,10 @@ try {
   <p>The rating is three quarters how you decided and one quarter how it came out. A clean loss can still lift it; a lucky win cannot carry a broken rule. It starts at 1200 and is provisional for your first 50 rounds. Staying out with nothing on the chart changes nothing; staying out of a setup is one small step down.</p>
   <p>What marks a round down: adding while the trade is losing, an add outside the plan, more at risk than the round allows, moving the stop further away, getting out with nothing on the chart for it, a third try at the same idea, a stop inside the market's own noise or too far away to be wrong, going against the move with nothing there, and naming a reason the chart did not show.</p>
   <p>An add is sound when the trade is already working, it is made at a level, the stop has been moved up behind it, all the open risk stays inside 1R, and the 2R line is not already close.</p>
-  <h3 id="why">Why can't I scroll or zoom?</h3>
-  <p>Because the 96 candles on the chart are the whole information set, and it is the same for everyone who plays today. No ticker to look up, no date, no news, no zooming out for a bigger picture. The game is the decision, not the research: what do you do with exactly this much?</p>
-  <p>You do get the prices: the axis on the right, a tag on the last price, and a tag on every line of your plan.</p>
+  <h3 id="why">What can I do with the chart?</h3>
+  <p>Look at it the way you would your own. Zoom with the mouse wheel or two fingers, drag the empty chart to move back through it, and tap it twice to come back to now. The timeframe buttons in its corner, or the <b>,</b> and <b>.</b> keys, show the same market in longer candles, with 48 more of them from before the round. On a wide screen those charts also stand beside the one you play.</p>
+  <p>The plan is one box: green to the target, red to the stop. Drag a line to change it, or the inside of the box to move the whole plan. In a trade only the stop still moves.</p>
+  <p>What you cannot do is look past now, or look anything up: there is no ticker, no date and no news, and the candles are the same for everyone who plays today. A longer candle that is still forming is made only of the candles that have ended. Some rounds have fewer timeframes: that market's history did not reach back far enough.</p>
   <h3>The small print</h3>
   <p>Scores are in R, with no fees and no slippage. A stop fills at the stop, or at the candle's open when price jumped past it. When one candle touches both your stop and your target, the stop counts. An order that waits for the price is taken off after 24 candles, and a round that never traded is not rated. <span id="sheet-kept">Your record and your rating live in this browser only.</span> It is a game, not advice.</p>
 </dialog>
@@ -410,6 +419,6 @@ try {
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p class="noscript">The daily needs JavaScript to draw its charts.</p></noscript>
-<script type="module" src="/assets/play/app.mjs?v=20270101e"></script>
+<script type="module" src="/assets/play/app.mjs?v=20270102a"></script>
 </body>
 </html>

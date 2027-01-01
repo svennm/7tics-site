@@ -37,7 +37,19 @@ own midnight.
   built for voldesk, ported rule for rule from its C++ at `feat/runs` `d69ce98d`; a change to a rule there has to be
   made here too. `engine.mjs` holds what the generator shares with the page (a typical candle, the kind of market,
   where a stop starts, dates and streaks).
-- Not on the website, by choice: other timeframes beside the chart, drawings, event days, the options and positions
+- `chart.mjs` is looked at as the practice match's chart is (its `match_look` and `match_plan_draw`): the wheel or
+  two fingers zoom, a drag on the empty chart moves it, two taps put it back, and nothing right of now can be
+  reached. The played chart switches to the longer timeframes the round came with (buttons in its corner, the `,`
+  and `.` keys), and on a wide screen up to two of them stand beside it. The plan is one box: a line is dragged
+  alone, the inside moves the whole plan. None of this reaches the round.
+- A round's longer timeframes are in its `wide`: for each, 48 closed candles from before the round's first
+  (`older`), the part of the long candle the round begins in that had already passed (`head`), and how the round's
+  own candles fall into long ones (`k`, `off`). The page joins everything after that from the candles that have
+  ended, so a long candle never holds anything later than now. A round whose market does not reach back far enough
+  has fewer timeframes, and the practice match's shorter-than-played timeframes are not there: the sets are built
+  from 15-minute candles.
+- Not on the website yet: drawings (and the round slowing at them), the reason as a sentence, and the reveal's
+  deeper pages. Not on it by choice: event days, the options and positions
   background, shuffled charts, boss rounds, lessons, and rounds dealt by what the player got wrong. The website
   adds nothing to the rules; what it adds is pacing around them (a short breath after a trade closes, the clock waits
   while a line is held, a half-played round comes back after a reload).
@@ -49,7 +61,8 @@ own midnight.
   `GET /api/daily/YYYY-MM-DD`, and only once that date has begun somewhere on earth.
 - `tools/daily/` — the generator. It downloads Binance's public monthly 15-minute futures candles (checksums
   verified), joins them into 1h and 4h, and picks the year with a seeded rule that reads only the candles a player is
-  shown. The same seed and the same history give the same year.
+  shown. The same seed and the same history give the same year. To build the year again from the same months (so
+  that no round changes), pass the month the manifest names: `--through 2026-11`.
 - `tools/daily/lib/lore.mjs` — the dated notes shown at the reveal ("the week ftx collapsed"). Edit freely; they are
   attached after the pick and never change which charts are chosen.
 - The markets are the `MARKETS` list in `tools/daily/build.mjs`: BTC, ETH and HYPE, other liquid crypto, and Binance's

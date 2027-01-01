@@ -34,6 +34,7 @@ const S = {
   sel: null,         // the day picked in the year
 };
 let chart = null;
+let besides = [];   // the charts beside the played one: the same round in longer candles
 // For a page that drives the game from outside (the walkthrough that checks it): the state and the chart, read only.
 export const peek = () => ({ S, chart });
 
@@ -95,6 +96,7 @@ function show(view) {
   if (view !== 'round') {
     persist();
     chart?.stop();
+    for (const b of besides) b.stop();
     scrollTo(0, 0);
     settle();
   }
@@ -673,12 +675,14 @@ function startRound(i, again = false) {
     onDrag: dragged,
     onHold: (on) => (S.hold = on, ($('bubble').hidden = true)),
     onSnap: () => (FX.sfx.snap(), FX.buzz(6)),
+    onLook: (on) => (($('relook').hidden = !on), keepOut()),
   });
+  if (!besides.length) besides = [0, 1].map((n) => new Chart($(`beside-${n}`), { mini: true }));
   chart.resize();
   chart.setRound(round, S.m);
+  lensSetup(round);
   $('rtitle').textContent = again ? 'Practice' : `Chart ${i + 1} of 3`;
   $('rtf').textContent = `${round.tf} candles`;
-  $('lock-text').textContent = `${round.hist} candles, view locked`;
   $('ghost-rule').innerHTML = `<b>${cap(M.ghostName(S.ghost))}</b> runs beside you. ${M.ghostRule(S.ghost, S.habits)}`;
   setGhost($('ghost-face'), 'idle');
   pips();
@@ -733,7 +737,7 @@ function aim(side) {
   if ((S.store.hints ?? 0) < 3) {
     S.store.hints = (S.store.hints ?? 0) + 1;
     keep();
-    bubble('Drag the lines. Red is where you are wrong: it always costs 1R. Drag the gold one to wait for a better price.', 5200);
+    bubble('Drag a line to change the plan, or the inside of the box to move all of it. Red is where you are wrong: it always costs 1R.', 5200);
   }
 }
 function retarget() {   // a target nobody placed stays at its R when the stop moves
@@ -752,7 +756,8 @@ function setTargetR(r) {
 function dragged(which, px, done) {
   const m = S.m;
   if (m.aimed) {
-    if (which === 'entry') m.setEntry(px);
+    if (which === 'body') m.setEntry(px);   // the inside of the box: the whole plan moves
+    else if (which === 'entry') m.setEntryAlone(px);
     else if (which === 'stop') m.setStop(px) && retarget();
     else if (m.setTarget(px)) S.targetR = null;
     planText();
@@ -918,6 +923,7 @@ function finishRound() {
     syncNow();
   }
   chart.finish();
+  for (const b of besides) if (b.round) b.finish();
   pips();
   S.view = $('round').dataset.view = 'result';
   for (const p of ['choose', 'aim', 'play', 'why', 'result']) $(`p-${p}`).hidden = p !== 'result';
@@ -976,10 +982,66 @@ function bubble(text, ms = 3200) {
   clearTimeout(bubbleTimer);
   bubbleTimer = setTimeout(() => (b.hidden = true), ms);
 }
-function locked() {
-  if (S.view === 'result' || performance.now() - bubbleAt < 4000) return;
-  bubbleAt = performance.now();
-  bubble("No scrolling, no zoom. These candles are everything anyone gets today. That's the game.");
+// ---- the chart's timeframes, and the charts beside it
+// A chart beside shows its usual timeframe, or the round's own candles while the played chart shows that one.
+const beside = { want: [null, null] };
+function lensSetup(round) {
+  const all = chart.lenses(), longer = all.slice(1);
+  beside.want = [longer[0] ?? null, longer[1] ?? null];   // the longer charts, shortest first
+  $('beside').hidden = !longer.length;
+  $('charts').classList.toggle('split', longer.length > 0);
+  besides.forEach((b, n) => {
+    const on = beside.want[n] != null;
+    b.cv.parentElement.hidden = !on;
+    if (on) b.setRound(round, S.m);
+    else b.stop(), (b.round = null);
+  });
+  lensDraw();
+}
+function lensDraw() {
+  const all = chart.lenses();
+  const row = (el, now, pick) => {
+    el.hidden = all.length < 2;
+    el.replaceChildren(...all.map((id) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = id;
+      b.setAttribute('aria-pressed', String(id === now));
+      b.title = id === all[0] ? 'The round is played in these candles, whatever is shown' : 'Joined from the candles so far: the last one is still forming';
+      b.addEventListener('click', () => (FX.sfx.tap(), pick(id)));
+      return b;
+    }));
+  };
+  row($('lens'), chart.lens, (id) => lensTo(id));
+  besides.forEach((b, n) => {
+    if (beside.want[n] == null) return;
+    const shown = beside.want[n] === chart.lens ? all[0] : beside.want[n];
+    b.setLens(shown);
+    row($(`lens-${n}`), shown, (id) => {
+      beside.want[n] = id;
+      lensDraw();
+    });
+  });
+  keepOut();
+}
+// Where the timeframe buttons lie over the played chart: its words keep clear of them.
+function keepOut() {
+  if (!chart) return;
+  const c = chart.cv.getBoundingClientRect();
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const el of [$('lens'), $('relook')]) {
+    const r = el.getBoundingClientRect();
+    if (el.hidden || !r.width) continue;
+    x0 = Math.min(x0, r.left - c.left), y0 = Math.min(y0, r.top - c.top), x1 = Math.max(x1, r.right - c.left), y1 = Math.max(y1, r.bottom - c.top);
+  }
+  chart.keep = x1 > x0 ? { x: x0, y: y0 - 4, w: x1 - x0, h: y1 - y0 + 8 } : null;
+}
+function lensTo(id) {
+  if (chart.setLens(id)) lensDraw();
+}
+function lensStep(by) {   // , and . : shorter and longer
+  const all = chart.lenses(), at = all.indexOf(chart.lens) + by;
+  if (at >= 0 && at < all.length) lensTo(all[at]);
 }
 
 // ============================================================ the day's result
@@ -1217,23 +1279,7 @@ function wire() {
   sound.setAttribute('aria-pressed', String(S.store.sound));
   if (S.store.sound) addEventListener('pointerdown', () => FX.setSound(true), { once: true });
 
-  // The chart does not scroll or zoom; an attempt gets the reason.
-  const cv = $('chart');
-  cv.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    locked();
-  }, { passive: false });
-  cv.addEventListener('touchstart', (e) => {
-    if (e.touches.length > 1) locked();
-  }, { passive: true });
-  let swipe = null;
-  cv.addEventListener('pointerdown', (e) => (swipe = S.m?.aimed || S.hold ? null : e.clientX));
-  cv.addEventListener('pointermove', (e) => {
-    if (swipe != null && e.buttons && !S.hold && Math.abs(e.clientX - swipe) > 60) {
-      swipe = null;
-      locked();
-    }
-  });
+  $('relook').addEventListener('click', () => chart.resetLook());
   addEventListener('pagehide', persist);
 
   addEventListener('keydown', (e) => {
@@ -1244,6 +1290,7 @@ function wire() {
       return;
     }
     const m = S.m, v = S.view, up = k === 'arrowup', down = k === 'arrowdown';
+    if (k === ',' || k === '.') return act(() => lensStep(k === '.' ? 1 : -1));   // heard at every stage of a round
     if (v === 'choose') {
       if (up || k === 'l') act(() => aim('long'));
       else if (down || k === 's') act(() => aim('short'));

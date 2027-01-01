@@ -7,6 +7,7 @@
   "rounds": 1098,
   "hist": 96,
   "play": 84,
+  "depth": 48,
   "source": "https://data.binance.vision/data/futures/um/monthly/klines/<symbol>/15m",
   "through": "2026-11",
   "coins": {

@@ -19,6 +19,12 @@ export const TFS = [
   { id: '1h', ms: 60 * 60 * 1000 },
   { id: '4h', ms: 4 * 60 * 60 * 1000 },
 ];
+// The longer timeframes a round's chart can be switched to, and the charts beside it. As in the practice match, each
+// gets the same number of closed candles before the round's own, or the round does not have it at all: a shorter
+// one would say that the market is young.
+export const WIDE = { '15m': ['1h', '4h', '1d'], '1h': ['4h', '1d'], '4h': ['1d'] };
+export const DEPTH = 48;
+const LENS = { '1h': 60 * 60 * 1000, '4h': 4 * 60 * 60 * 1000, '1d': 24 * 60 * 60 * 1000 };
 const VOLS = ['calm', 'normal', 'fast'], TRENDS = ['down', 'flat', 'up'];
 export const stratumIndex = (s) => VOLS.indexOf(s.vol) * 3 + TRENDS.indexOf(s.trend);
 export const stratumAt = (i) => ({ vol: VOLS[Math.floor(i / 3)], trend: TRENDS[i % 3] });
@@ -44,6 +50,11 @@ const iso = (ms) => new Date(ms).toISOString().slice(0, 16) + 'Z';
 // The round as it is sent: nothing in `bars` names the market, the date or the price. With it go the three candle
 // counts after which the round stops and asks (early, in the middle, late, as in the practice match), and a number from
 // 0 to 5 that settles which ghost runs beside the player: both from the seed, neither from what the chart did.
+// `wide` holds, for each longer timeframe the stretch reaches back far enough for, what came before the round's own
+// candles: `older`, DEPTH closed candles, and `head`, the part of the long candle the round begins in that had
+// already passed (null when the round begins where one begins). `k` own candles make one long one, and the first
+// `off` of the round's belong to the candle `head` began. The page joins the rest from the candles that have ended,
+// so a long candle never holds anything later than now.
 export function disguise(c, flip, rng, names, lore) {
   const rows = c.stretch.slice(c.at - HIST, c.at + PLAY);
   const base = rows[HIST - 1].c, level = 40 * 10 ** rng.unit();
@@ -53,12 +64,29 @@ export function disguise(c, flip, rng, names, lore) {
   const usual = vols[Math.floor(vols.length / 2)];
   const bars = rows.map((r) => [px(r.o), px(flip ? r.l : r.h), px(flip ? r.h : r.l), px(r.c), usual > 0 ? round2(r.v / usual) : 1]);
   const tfMs = TFS.find((t) => t.id === c.tf).ms;
+  const joined = (rs) => {
+    let h = -Infinity, l = Infinity, v = 0;
+    for (const r of rs) h = Math.max(h, r.h), l = Math.min(l, r.l), v += r.v;
+    return [px(rs[0].o), px(flip ? l : h), px(flip ? h : l), px(rs[rs.length - 1].c), usual > 0 ? round2(v / usual) : rs.length];
+  };
+  const wide = {};
+  for (const id of WIDE[c.tf] ?? []) {
+    const len = LENS[id], k = len / tfMs, first = c.at - HIST, of = (r) => Math.floor(r.t / len), own = of(c.stretch[first]);
+    let i = first, off = 0;
+    while (i > 0 && of(c.stretch[i - 1]) === own) i--;
+    while (first + off < c.stretch.length && of(c.stretch[first + off]) === own) off++;
+    if (first - i + off !== k) continue;   // the long candle the round begins in is cut: by a hole, or by the listing
+    const older = [];
+    for (let j = i; older.length < DEPTH && j - k >= 0 && of(c.stretch[j - k]) === of(c.stretch[j - 1]); j -= k) older.unshift(joined(c.stretch.slice(j - k, j)));
+    if (older.length < DEPTH) continue;
+    wide[id] = { k, off, head: first > i ? joined(c.stretch.slice(i, first)) : null, older };
+  }
   const from = rows[HIST].t, to = rows[rows.length - 1].t + tfMs;
   const kind = c.kind ?? 'crypto';
   const truth = { coin: c.coin, name: names[c.coin] ?? c.coin, kind, from: iso(from), to: iso(to), flip };
   const note = lore.find((e) => (e.kind ?? 'crypto') === kind && Date.parse(`${e.from}T00:00:00Z`) < to && Date.parse(`${e.to}T00:00:00Z`) + 86400000 > from);
   if (note) truth.note = note.text;
-  return { tf: c.tf, hist: HIST, pauses, pick, bars, truth };
+  return { tf: c.tf, hist: HIST, pauses, pick, bars, wide, truth };
 }
 
 // The markets in the order they are tried for a round: drawn one at a time, each with a chance in proportion to its
