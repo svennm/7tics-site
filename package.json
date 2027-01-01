@@ -15,7 +15,8 @@
     "daily:build": "node tools/daily/build.mjs"
   },
   "dependencies": {
+    "dotenv": "^17.4.2",
     "express": "^4.21.0",
-    "dotenv": "^17.4.2"
+    "pg": "^8.23.1"
   }
 }

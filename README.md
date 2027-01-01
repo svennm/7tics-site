@@ -17,6 +17,12 @@ Open `http://localhost:3000`.
 npm test
 ```
 
+The account store's Postgres tests are skipped unless `TEST_DATABASE_URL` names an empty database:
+
+```bash
+TEST_DATABASE_URL=postgres://user@localhost:5432/play_test npm test
+```
+
 ## The daily (`/play`)
 
 A chart game: three real charts a day with the name, the date and the price disguised. Long, short or stay out; an
@@ -53,8 +59,24 @@ own midnight.
 - `public/assets/play/play.css` holds every colour, as tokens, in three skins (`gold`, the default, `ocean`,
   `paper`). The palette button in the top bar cycles them; `/play?skin=ocean` opens one. `theme.mjs` hands the same
   tokens to the chart, the share card and the confetti.
-- Records (the rounds, and from them the streak and the rating) are kept in the browser's `localStorage`, on that
-  one device. There are no accounts, and the rating is worked out again from the rounds each time, never stored.
+- Records (the rounds, and from them the streak and the rating) are kept in the browser's `localStorage`. Everyone
+  plays as a guest first, and a guest's record stays on that one device. The rating is worked out again from the
+  rounds each time, never stored.
+- **Accounts** are optional, and only there when the server has a database (see below). Signing up takes a username
+  and a password, nothing else; from then on the finished rounds are also kept on the server, and are there on
+  every device the player logs in on.
+  - `public/assets/play/account.mjs` holds the rules the page and the server share: what a name and a password may
+    be, what a record may hold (`clean`), and how the records of two devices become one (`merge`): every round of
+    both, and of two plays of one chart the earlier stands, so a chart cannot be played again elsewhere for a
+    better result.
+  - `lib/account-api.mjs` is `/api/account`: sign up, log in, log out, change password, delete, and the record.
+    Passwords are kept as scrypt hashes with their own salt; a session is 32 random bytes in an `HttpOnly`,
+    `SameSite=Lax` cookie (`Secure` over https) and the store holds only its SHA-256. Tries are limited per visitor
+    and per name. There is no email, so a forgotten password cannot be reset.
+  - `lib/account-store.mjs` keeps players, sessions and records: in Postgres (tables `play_users`,
+    `play_sessions`, `play_records`, made on first use) or in memory for tests.
+  - In the browser, `store.owner` says whose rounds it holds. A guest's rounds join the account on sign up or log
+    in; logging out leaves the browser an empty guest; another player's rounds are never merged in.
 - The sets hold the answers (`truth`) and the candles still to come. The API keeps a future day back, but the files
   are in this repository: while it is public, anyone can read ahead. So: no prizes and no rankings on top of this
   game unless the future days are moved somewhere private first.
@@ -72,3 +94,8 @@ so the game keeps running if a new year is not built in time. Behind an HTTPS pr
 ## Deploy
 
 Push to `main` → Railway auto-deploys → Cloudflare DNS routes `7tics.com`.
+
+Accounts for the daily need a Postgres database: add one to the Railway project and give this service its
+connection string as `DATABASE_URL`. Without `DATABASE_URL` the site runs as before: no accounts are offered and
+everyone plays as a guest. `PLAY_ACCOUNTS=memory` keeps accounts in memory instead, for trying the site locally
+(they are gone when the server stops).

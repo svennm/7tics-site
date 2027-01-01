@@ -1,12 +1,13 @@
-// store.mjs — what the daily remembers, on this device only: the rounds played, the round in progress, the sound and
-// speed switches. Nothing is sent anywhere. A store that cannot be read or written (private mode, a full disk) is an
-// empty one. The rating is never kept: it is worked out from the rounds each time it is shown.
+// store.mjs — what the daily remembers in this browser: the rounds played, the round in progress, the sound and speed
+// switches, and whose rounds they are. A guest's record stays here and nowhere else; a player with an account has
+// the finished rounds kept on the server too (account.mjs). A store that cannot be read or written (private mode, a
+// full disk) is an empty one. The rating is never kept: it is worked out from the rounds each time it is shown.
 import { dayR, newRating, rateEntry, traded } from './match.mjs';
 
 const KEY = '7tics.daily.v2';   // v1 was the first game, with one call a chart and no rating: its days are not read
 
 function blank() {
-  return { v: 2, sound: false, speed: 0, hints: 0, days: {} };
+  return { v: 2, sound: false, speed: 0, hints: 0, owner: null, days: {} };   // owner: the account's name, or null for a guest
 }
 
 // `storage`: the browser's own unless one is given. Where the browser keeps it from the page, even asking for it

@@ -23,7 +23,7 @@ try {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="/assets/play/play.css?v=20270101b">
+<link rel="stylesheet" href="/assets/play/play.css?v=20270101c">
 </head>
 <body>
 
@@ -33,6 +33,7 @@ try {
   <a class="brand" href="/" aria-label="7tics home">7tics</a>
   <span class="sticker daily">daily</span>
   <span class="grow"></span>
+  <button class="btn3d gold small" id="top-acct" type="button" hidden>sign up</button>
   <button class="icon" id="sound" type="button" aria-pressed="false" aria-label="Sound">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="mute" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
   </button>
@@ -75,13 +76,22 @@ try {
     <p><b>race your ghost.</b> It takes your entry and your stop, never adds, never flinches. You are rated on how you decided, not on what the chart did next.</p>
   </div>
 
-  <div class="ratingcard" aria-label="Your rating on this device">
+  <div class="ratingcard" aria-label="Your rating">
     <span class="lab">your rating</span>
     <b id="st-rating">1200</b>
     <span id="rating-text">1200 give or take 500, provisional (0 of 50 rounds)</span>
   </div>
 
-  <ul class="stats" id="stats" aria-label="Your record on this device">
+  <div class="acctline" id="acctline" hidden>
+    <span class="who" id="acct-text">playing as a guest · your rating lives in this browser</span>
+    <span class="btns">
+      <button class="btn3d gold small" id="b-signup" type="button">sign up</button>
+      <button class="btn3d ghost small" id="b-login" type="button">log in</button>
+      <button class="btn3d ghost small" id="b-acct" type="button" hidden>account</button>
+    </span>
+  </div>
+
+  <ul class="stats" id="stats" aria-label="Your record">
     <li><b id="st-streak">0</b><span>🔥 streak</span></li>
     <li><b id="st-best">0</b><span>best</span></li>
     <li><b id="st-days">0</b><span>days played</span></li>
@@ -109,7 +119,7 @@ try {
     <span>like reading charts?<br><b>voldesk is our order-flow desk for crypto.</b></span>
     <span class="btn3d lime small">see voldesk</span>
   </a>
-  <p class="fine">The charts are real 15-minute, 1-hour and 4-hour candles of perpetual futures on liquid crypto, stocks, index funds and commodities, picked by a rule that reads only the candles you are shown. Stock and commodity charts are drawn without their weekends. No meme coins. Scores are in R with no fees or slippage. It is a game: nothing here is a signal or financial advice, and a rating here says nothing about results with real money. Your record and your rating are kept on this device only.</p>
+  <p class="fine">The charts are real 15-minute, 1-hour and 4-hour candles of perpetual futures on liquid crypto, stocks, index funds and commodities, picked by a rule that reads only the candles you are shown. Stock and commodity charts are drawn without their weekends. No meme coins. Scores are in R with no fees or slippage. It is a game: nothing here is a signal or financial advice, and a rating here says nothing about results with real money. <span id="fine-kept">Your record and your rating are kept in this browser only.</span></p>
 </section>
 
 <!-- ================= a round ================= -->
@@ -249,6 +259,7 @@ try {
     <button class="btn3d cream" id="b-card" type="button">save card</button>
   </div>
   <p class="msg" id="sum-msg" role="status"></p>
+  <p class="keepit" id="sum-keep" hidden>you're playing as a guest, so this rating lives in this browser only. <button class="linkbtn" id="sum-signup" type="button">sign up to keep it</button></p>
   <ol class="recap" id="recap"></ol>
   <p class="next" id="sum-next"></p>
   <div class="two">
@@ -280,11 +291,66 @@ try {
   <p>Because the 96 candles on the chart are the whole information set, and it is the same for everyone who plays today. No ticker to look up, no date, no news, no zooming out for a bigger picture. The game is the decision, not the research: what do you do with exactly this much?</p>
   <p>You do get the prices: the axis on the right, a tag on the last price, and a tag on every line of your plan.</p>
   <h3>the small print</h3>
-  <p>Scores are in R, with no fees and no slippage. A stop fills at the stop, or at the candle's open when price jumped past it. When one candle touches both your stop and your target, the stop counts. An order that waits for the price is taken off after 24 candles, and a round that never traded is not rated. Your record and your rating live on this device only: there are no accounts. It is a game, not advice.</p>
+  <p>Scores are in R, with no fees and no slippage. A stop fills at the stop, or at the candle's open when price jumped past it. When one candle touches both your stop and your target, the stop counts. An order that waits for the price is taken off after 24 candles, and a round that never traded is not rated. <span id="sheet-kept">Your record and your rating live in this browser only.</span> It is a game, not advice.</p>
+</dialog>
+
+<dialog class="sheet acct" id="acct" aria-labelledby="acct-title">
+  <form method="dialog"><button class="icon close" aria-label="Close">×</button></form>
+
+  <div id="acct-guest">
+    <h2 id="acct-title">keep your rating</h2>
+    <p>Play as a guest for as long as you like. An account keeps your rounds, your rating and your streak, and has them ready on every device you log in on.</p>
+    <div class="tabs" role="tablist" aria-label="Sign up or log in">
+      <button type="button" role="tab" id="tab-signup" aria-selected="true" aria-controls="acct-form">sign up</button>
+      <button type="button" role="tab" id="tab-login" aria-selected="false" aria-controls="acct-form">log in</button>
+    </div>
+    <form id="acct-form" novalidate>
+      <label for="acct-name">username</label>
+      <input id="acct-name" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">
+      <label for="acct-pass">password</label>
+      <div class="passrow">
+        <input id="acct-pass" name="password" type="password" autocomplete="new-password" maxlength="200">
+        <button type="button" class="linkbtn" id="acct-show" aria-pressed="false">show</button>
+      </div>
+      <p class="err" id="acct-err" role="alert"></p>
+      <button class="btn3d gold" id="acct-go" type="submit">make my account</button>
+    </form>
+    <p class="note" id="acct-note"></p>
+  </div>
+
+  <div id="acct-user" hidden>
+    <h2>you're <span id="acct-who"></span></h2>
+    <p id="acct-state" role="status"></p>
+    <p>Log in with this name on any device and your rounds, rating and streak are there.</p>
+    <p class="err" id="user-err" role="alert"></p>
+    <button class="btn3d violet" id="acct-out" type="button">log out</button>
+    <details id="acct-pw">
+      <summary>change my password</summary>
+      <form id="pw-form" novalidate>
+        <label for="pw-old">current password</label>
+        <input id="pw-old" type="password" autocomplete="current-password" maxlength="200">
+        <label for="pw-new">new password</label>
+        <input id="pw-new" type="password" autocomplete="new-password" maxlength="200">
+        <p class="err" id="pw-err" role="alert"></p>
+        <button class="btn3d ghost small" type="submit">change it</button>
+      </form>
+    </details>
+    <details id="acct-del">
+      <summary>delete my account</summary>
+      <form id="del-form" novalidate>
+        <p>This removes your name, your password and your record from 7tics for good. The rounds already in this browser stay here, as a guest's.</p>
+        <label for="del-pass">your password, to be sure</label>
+        <input id="del-pass" type="password" autocomplete="current-password" maxlength="200">
+        <p class="err" id="del-err" role="alert"></p>
+        <button class="btn3d pink small" type="submit">delete it for good</button>
+      </form>
+    </details>
+    <p class="note">Your account is your username, your password as a one-way hash, and your finished rounds. Nothing else is kept with it: no email, which also means a forgotten password cannot be reset.</p>
+  </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p class="noscript">The daily needs JavaScript to draw its charts.</p></noscript>
-<script type="module" src="/assets/play/app.mjs?v=20270101b"></script>
+<script type="module" src="/assets/play/app.mjs?v=20270101c"></script>
 </body>
 </html>

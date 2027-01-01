@@ -418,6 +418,43 @@ body.in-round #app { padding-bottom: 0; }
 .sheet li { color: var(--dim); } .sheet li b { color: var(--text); }
 .sheet .close { float: right; }
 @media (min-width: 700px) { .sheet { margin: auto; border-bottom: 3px solid var(--frame); border-radius: 30px; } }
+
+/* ---- the account: the button in the top bar, the line under the rating, and its sheet ---- */
+.top #top-acct { min-height: 36px; max-width: 170px; padding: 4px 13px 6px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.top #top-acct[hidden] { display: none; }
+@media (max-width: 420px) { .top { gap: 8px; } .top #top-acct { max-width: 104px; padding: 3px 10px 5px; font-size: 14px; } }
+@media (max-width: 380px) { .top .sticker { display: none; } }
+.acctline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin: 10px auto 0; max-width: 620px; font-size: 13.5px; color: var(--dim); text-align: center; }
+.acctline .who b { color: var(--text); font-family: var(--disp); font-weight: 700; }
+.acctline .who i { font-style: normal; color: var(--up-t); }
+.acctline .who i.wait { color: var(--hot-t); }
+.acctline .btns { display: inline-flex; gap: 8px; }
+.acctline .btn3d.small { min-height: 34px; font-size: 14.5px; padding: 4px 12px 6px; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--hot-t); text-decoration: underline; text-underline-offset: 3px; }
+.linkbtn:hover { filter: brightness(1.15); }
+.keepit { margin-top: 12px; text-align: center; font-size: 14px; color: var(--dim); }
+.acct { width: min(100%, 460px); }
+.acct h2 span { color: var(--hot-t); }
+.acct .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 16px; padding: 5px; border-radius: 18px; background: var(--card); border: 2px solid var(--line); }
+.acct .tabs button { min-height: 40px; border: 0; border-radius: 13px; background: none; font-family: var(--disp); font-weight: 700; font-size: 17px; color: var(--dim); }
+.acct .tabs button[aria-selected='true'] { background: var(--pop); color: var(--on-pop); }
+.acct form:not([method='dialog']) { display: grid; gap: 6px; margin-top: 14px; }
+.acct label { font-size: 13px; font-weight: 700; color: var(--dim); margin-top: 6px; }
+.acct input { width: 100%; min-height: 48px; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 17px; }
+.acct input:focus-visible { outline: 3px solid var(--hot); outline-offset: 1px; border-color: transparent; }
+.acct .passrow { position: relative; }
+.acct .passrow input { padding-right: 68px; }
+.acct .passrow .linkbtn { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; }
+.acct .err { min-height: 1.5em; margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--down-t); }
+.acct .err.ok { color: var(--up-t); }
+.acct .err:empty { min-height: 0; margin: 0; }
+.acct form .btn3d { margin-top: 8px; justify-self: stretch; }
+.acct .note { margin-top: 16px; font-size: 13px; line-height: 1.5; color: var(--faint); }
+.acct #acct-out { margin-top: 14px; width: 100%; }
+.acct details { margin-top: 14px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); }
+.acct summary { cursor: pointer; font-weight: 700; color: var(--dim); }
+.acct details[open] summary { color: var(--text); }
+.acct details form .btn3d { justify-self: start; }
 .toast { position: fixed; z-index: 30; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 10px 18px 12px; border-radius: 999px;
   background: var(--cream); color: var(--ink); font-family: var(--disp); font-weight: 700; box-shadow: 0 5px 0 var(--cream-d), 0 16px 34px var(--shadow); animation: bubble 0.3s var(--pop-ease) both; white-space: nowrap; }
 .fx-layer { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }

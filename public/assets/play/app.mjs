@@ -5,6 +5,7 @@ import * as M from './match.mjs';
 import { Chart, setPalette } from './chart.mjs';
 import * as FX from './fx.mjs';
 import * as Store from './store.mjs';
+import * as A from './account.mjs';
 import { shareCard } from './card.mjs';
 import { alpha, nextSkin, palette, setSkin } from './theme.mjs';
 
@@ -29,6 +30,7 @@ const S = {
   hold: false,       // a line is held: the clock waits
   breath: 0,         // the clock waits until then
   view: '',
+  screen: 'lobby',   // lobby, round or summary
   sel: null,         // the day picked in the year
 };
 let chart = null;
@@ -89,11 +91,298 @@ const setGhost = (el, mood) => {
 function show(view) {
   for (const v of ['lobby', 'round', 'summary']) $(v).hidden = v !== view;
   document.body.classList.toggle('in-round', view === 'round');
+  S.screen = view;
   if (view !== 'round') {
     persist();
     chart?.stop();
     scrollTo(0, 0);
+    settle();
   }
+}
+
+// ============================================================ the account
+
+// Anyone plays as a guest, with the record in this browser. A player who signs up or logs in has the finished rounds
+// kept on the server too, and they are brought together with this browser's whenever the page opens, a round ends or
+// the player comes back to the tab. S.store.owner says whose rounds this browser holds: a name, or null for a guest's.
+const acct = {
+  known: false,    // the server has said whether it keeps accounts, and who is logged in here
+  on: false,       // it keeps them
+  user: null,      // { name }, logged in here
+  claim: null,     // a name this browser's record is about to become, once no round is being played
+  fresh: null,     // { name, record }: the account's record, to be taken in once no round is being played
+  state: '',       // saved, saving, waiting (not saved yet: the server could not be reached)
+  syncing: false, again: false, at: 0,
+  tab: 'signup',
+};
+const sameName = (a, b) => !!a && !!b && A.nameKey(a) === A.nameKey(b);
+const midRound = () => S.screen === 'round' && S.view !== 'result';
+
+const NAME_WORDS = { short: `A name is at least ${A.NAME_MIN} characters.`, long: `A name is at most ${A.NAME_MAX} characters.`, chars: 'Letters, digits, - and _ only.', reserved: "That name isn't available." };
+const PASS_WORDS = { short: `A password is at least ${A.PASS_MIN} characters.`, long: 'That password is too long.', name: "Your password can't be your name.", common: 'That password is too easy to guess.' };
+function errorWords(e) {
+  const w = e?.what;
+  if (w === 'name') return NAME_WORDS[e.why] ?? NAME_WORDS.chars;
+  if (w === 'password') return PASS_WORDS[e.why] ?? PASS_WORDS.short;
+  if (w === 'taken') return 'That name is taken.';
+  if (w === 'no_match') return "That name and password don't match.";
+  if (w === 'busy') return 'Too many tries. Wait a few minutes.';
+  if (w === 'offline') return "Can't reach 7tics. Check your connection.";
+  if (w === 'signed_out') return 'You are logged out here. Log in again.';
+  return "That didn't work. Try again in a moment.";
+}
+
+function renderAccount() {
+  const owner = S.store.owner, inn = !!acct.user, line = $('acctline');
+  line.hidden = !(acct.on || inn || owner);
+  $('b-signup').hidden = inn || !!owner || !acct.on;
+  $('b-login').hidden = inn || !acct.on;
+  $('b-acct').hidden = !inn;
+  const text = $('acct-text');
+  text.textContent = '';
+  if (inn || owner) {
+    const b = document.createElement('b'), i = document.createElement('i');
+    b.textContent = inn ? acct.user.name : owner;
+    i.textContent = !inn ? (acct.known ? 'logged out on this device' : 'not saved yet: offline') : acct.state === 'waiting' ? 'not saved yet: will try again' : acct.state === 'saving' ? 'saving…' : 'saved to your account';
+    i.className = inn && acct.state === 'saved' ? '' : 'wait';
+    text.append(b, ' · ', i);
+  } else text.textContent = 'playing as a guest · your rating lives in this browser';
+  $('sum-keep').hidden = inn || !!owner || !acct.on;
+  const top = $('top-acct');
+  top.hidden = line.hidden;
+  top.textContent = inn ? acct.user.name : owner ? 'log in' : 'sign up';
+  top.classList.toggle('gold', !inn);
+  top.classList.toggle('ghost', inn);
+  const kept = inn ? 'Your record and your rating are kept with your account, and in this browser.' : acct.on ? 'Your record and your rating are kept in this browser only, unless you make an account.' : null;
+  if (kept) $('fine-kept').textContent = $('sheet-kept').textContent = kept;
+  $('acct-guest').hidden = inn;
+  $('acct-user').hidden = !inn;
+  if (inn) {
+    $('acct-who').textContent = acct.user.name;
+    const n = A.finished(A.carried(S.store));
+    $('acct-state').textContent = acct.state === 'waiting' ? "Your latest rounds aren't saved to your account yet. They will be, once 7tics can be reached." : `${n} round${n === 1 ? '' : 's'} saved to your account.`;
+  }
+}
+
+// Whose rounds this browser holds from now on. Another player's are not this one's: they go.
+function own(name) {
+  if (S.store.owner && !sameName(S.store.owner, name)) S.store.days = {};
+  S.store.owner = name;
+  keep();
+}
+// Takes in what the account brought, when no round is being played: a round in progress is never pulled away.
+function settle() {
+  if (midRound()) return;
+  let changed = false;
+  if (acct.claim) {
+    own(acct.claim);
+    acct.claim = null;
+    changed = true;
+    syncNow();
+  }
+  const f = acct.fresh;
+  acct.fresh = null;
+  if (f && acct.user && sameName(acct.user.name, f.name) && sameName(S.store.owner, f.name)) {
+    const mine = A.carried(S.store), all = A.merge(mine, f.record);   // with whatever was finished here meanwhile
+    if (!A.same(all, mine)) {
+      A.adopt(S.store, all);
+      keep();
+      changed = true;
+    }
+    if (!A.same(all, f.record)) syncNow();
+  }
+  if (changed && S.screen === 'lobby') renderLobby();
+  renderAccount();
+}
+
+async function syncNow() {
+  if (!acct.user || acct.claim) return;
+  if (acct.syncing) {
+    acct.again = true;
+    return;
+  }
+  const name = acct.user.name;
+  acct.syncing = true;
+  acct.state = 'saving';
+  renderAccount();
+  try {
+    const got = await A.sync(A.carried(S.store));
+    if (sameName(acct.user?.name, name)) {
+      acct.fresh = { name, record: got.record };
+      acct.state = 'saved';
+      acct.at = Date.now();
+    }
+  } catch (e) {
+    if (e.what === 'signed_out' && sameName(acct.user?.name, name)) acct.user = null;   // logged out elsewhere: the rounds stay here for the next log in
+    else acct.state = 'waiting';
+  }
+  acct.syncing = false;
+  settle();
+  if (acct.again) {
+    acct.again = false;
+    syncNow();
+  }
+}
+
+async function initAccount() {
+  renderAccount();
+  let me;
+  try {
+    me = await A.me();
+  } catch {
+    return renderAccount();   // offline: asked again when the page is looked at next
+  }
+  acct.known = true;
+  acct.on = me.on;
+  acct.user = me.on ? me.user : null;
+  if (acct.user) acct.claim = acct.user.name;
+  settle();
+}
+function wake() {
+  if (document.visibilityState !== 'visible') return;
+  if (!acct.known) initAccount();
+  else if (acct.user && !midRound() && (acct.state === 'waiting' || Date.now() - acct.at > 60000)) syncNow();
+}
+
+function openAccount(tab) {
+  if (tab) setTab(tab);
+  for (const id of ['acct-err', 'user-err', 'pw-err', 'del-err']) $(id).textContent = '';
+  $('acct-pw').open = $('acct-del').open = false;
+  renderAccount();
+  $('acct').showModal();
+  if (!acct.user) $('acct-name').focus();
+}
+function setTab(tab) {
+  acct.tab = tab;
+  const fresh = tab === 'signup';
+  $('tab-signup').setAttribute('aria-selected', String(fresh));
+  $('tab-login').setAttribute('aria-selected', String(!fresh));
+  $('acct-pass').autocomplete = fresh ? 'new-password' : 'current-password';
+  $('acct-go').textContent = fresh ? 'make my account' : 'log in';
+  $('acct-title').textContent = fresh ? 'keep your rating' : 'welcome back';
+  $('acct-err').textContent = '';
+  $('acct-note').textContent = fresh
+    ? "Just a username and a password. No email, which also means a forgotten password can't be reset: keep it somewhere safe. The rounds you've played here as a guest come with you."
+    : 'Rounds played in this browser as a guest are added to your record. Where a chart was played twice, the earlier play stands.';
+}
+const busy = (form, on) => form.querySelectorAll('button, input').forEach((el) => (el.disabled = on));
+
+async function submitAccount(ev) {
+  ev.preventDefault();
+  const form = $('acct-form'), err = $('acct-err'), fresh = acct.tab === 'signup';
+  const name = $('acct-name').value.trim(), pass = $('acct-pass').value;
+  err.textContent = '';
+  if (fresh) {
+    const bad = A.nameProblem(name), weak = bad ? null : A.passwordProblem(pass, name);
+    if (bad || weak) return void (err.textContent = bad ? NAME_WORDS[bad] : PASS_WORDS[weak]);
+  } else if (!name || !pass) return void (err.textContent = 'Type your name and your password.');
+  busy(form, true);
+  try {
+    const user = fresh ? await A.signUp(name, pass) : await A.logIn(name, pass);
+    acct.known = acct.on = true;
+    acct.user = user;
+    acct.claim = user.name;
+    acct.state = 'saving';
+    $('acct-pass').value = '';
+    $('acct').close();
+    toast(fresh ? `you're in, ${user.name}` : `welcome back, ${user.name}`);
+    if (!fresh && S.screen === 'summary') openDay(S.today);   // the day on the screen may not be this player's
+    else settle();
+  } catch (e) {
+    err.textContent = errorWords(e);
+  }
+  busy(form, false);
+}
+
+// Logging out leaves this browser a guest's, with nothing in it: the rounds are the account's, and go with it.
+async function logOut() {
+  const err = $('user-err'), btn = $('acct-out');
+  err.textContent = '';
+  btn.disabled = true;
+  try {
+    if (acct.claim) own(acct.claim), (acct.claim = null);
+    await A.sync(A.carried(S.store));   // nothing played here is left behind
+    await A.logOut();
+    acct.user = acct.fresh = null;
+    acct.state = '';
+    S.store.owner = null;
+    S.store.days = {};
+    keep();
+    $('acct').close();
+    toast('logged out');
+    openDay(S.today);
+  } catch (e) {
+    if (e.what === 'signed_out') {
+      acct.user = null;
+      $('acct').close();
+    } else err.textContent = e.what === 'offline' ? "Can't reach 7tics, so your latest rounds can't be saved first. Try again when you're back online." : errorWords(e);
+  }
+  btn.disabled = false;
+  renderAccount();
+}
+async function changePassword(ev) {
+  ev.preventDefault();
+  const form = $('pw-form'), err = $('pw-err'), old = $('pw-old').value, next = $('pw-new').value;
+  err.className = 'err';
+  const weak = A.passwordProblem(next, acct.user?.name);
+  if (!old || weak) return void (err.textContent = !old ? 'Type your current password.' : PASS_WORDS[weak]);
+  busy(form, true);
+  try {
+    await A.changePassword(old, next);
+    $('pw-old').value = $('pw-new').value = '';
+    err.className = 'err ok';
+    err.textContent = 'Changed. Your other devices were logged out.';
+  } catch (e) {
+    err.textContent = e.what === 'no_match' ? "That's not your current password." : errorWords(e);
+  }
+  busy(form, false);
+}
+async function deleteAccount(ev) {
+  ev.preventDefault();
+  const form = $('del-form'), err = $('del-err'), pass = $('del-pass').value;
+  if (!pass) return void (err.textContent = 'Type your password.');
+  busy(form, true);
+  try {
+    await A.deleteAccount(pass);
+    $('del-pass').value = '';
+    acct.user = acct.fresh = acct.claim = null;
+    acct.state = '';
+    S.store.owner = null;   // the rounds stay in this browser, as a guest's
+    keep();
+    $('acct').close();
+    toast('account deleted');
+    renderAccount();
+  } catch (e) {
+    err.textContent = e.what === 'no_match' ? "That's not your password." : errorWords(e);
+  }
+  busy(form, false);
+}
+
+function wireAccount() {
+  const sheet = $('acct');
+  $('b-signup').addEventListener('click', () => openAccount('signup'));
+  $('sum-signup').addEventListener('click', () => openAccount('signup'));
+  $('b-login').addEventListener('click', () => openAccount('login'));
+  $('b-acct').addEventListener('click', () => openAccount());
+  $('top-acct').addEventListener('click', () => openAccount(acct.user ? undefined : S.store.owner ? 'login' : 'signup'));
+  $('tab-signup').addEventListener('click', () => setTab('signup'));
+  $('tab-login').addEventListener('click', () => setTab('login'));
+  $('acct-show').addEventListener('click', () => {
+    const input = $('acct-pass'), on = input.type === 'password';
+    input.type = on ? 'text' : 'password';
+    $('acct-show').textContent = on ? 'hide' : 'show';
+    $('acct-show').setAttribute('aria-pressed', String(on));
+  });
+  $('acct-form').addEventListener('submit', submitAccount);
+  $('acct-out').addEventListener('click', logOut);
+  $('pw-form').addEventListener('submit', changePassword);
+  $('del-form').addEventListener('submit', deleteAccount);
+  sheet.addEventListener('click', (e) => {
+    if (e.target === sheet) sheet.close();
+  });
+  document.addEventListener('visibilitychange', wake);
+  addEventListener('online', wake);
+  setTab('signup');
 }
 
 // ============================================================ the lobby
@@ -482,6 +771,7 @@ function finishRound() {
     if (S.i === 2) r.done = true;
     keep();
     now = M.rateEntry(S.before, e);
+    syncNow();
   }
   chart.finish();
   pips();
@@ -711,6 +1001,8 @@ function wire() {
   $('b-share').addEventListener('click', share);
   $('b-card').addEventListener('click', saveCard);
 
+  wireAccount();
+
   const sheet = $('sheet');
   $('how').addEventListener('click', () => sheet.showModal());
   $('lock').addEventListener('click', () => {
@@ -792,6 +1084,7 @@ function wire() {
 
 function boot() {
   wire();
+  initAccount();
   requestAnimationFrame(frame);
   const asked = new URLSearchParams(location.search).get('d');
   const ok = asked && E.isDate(asked) && asked <= S.today && asked.slice(0, 4) === S.today.slice(0, 4);

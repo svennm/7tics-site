@@ -6,9 +6,12 @@ import { readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 
 import { addDays, dayOfYear, daysInYear, isDate } from './public/assets/play/engine.mjs';
+import { accountRoutes } from './lib/account-api.mjs';
+import { storeFromEnv } from './lib/account-store.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
+app.set('query parser', 'simple');   // no route reads a query string: it is not parsed into objects
 const PORT = process.env.PORT || 3000;
 
 const PUBLIC_DIR = join(__dirname, 'public');
@@ -89,6 +92,11 @@ app.get('/api/daily/:date', (req, res) => {
     res.json({ v: set.v, date, n: dayOfYear(date), of: daysInYear(Number(date.slice(0, 4))), rounds: set.rounds });
   }, () => res.status(404).json({ error: 'no set for that day' }));
 });
+
+// Accounts for the daily, for players who want their rating on every device. Kept in Postgres where DATABASE_URL names
+// one; without it the site keeps no accounts, the page does not offer them, and everyone plays as a guest.
+export const accounts = await storeFromEnv();
+app.use('/api/account', accountRoutes({ store: accounts }));
 
 app.use(express.static(PUBLIC_DIR, {
   extensions: ['html'],
