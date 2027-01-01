@@ -9,17 +9,19 @@ function blank() {
   return { v: 2, sound: false, speed: 0, hints: 0, days: {} };
 }
 
-export function load(storage = globalThis.localStorage) {
+// `storage`: the browser's own unless one is given. Where the browser keeps it from the page, even asking for it
+// throws: then the game runs without a record.
+export function load(storage) {
   try {
-    const s = JSON.parse(storage.getItem(KEY));
+    const s = JSON.parse((storage ?? globalThis.localStorage).getItem(KEY));
     if (s && s.v === 2 && s.days && typeof s.days === 'object') return { ...blank(), ...s };
   } catch {}
   return blank();
 }
 
-export function save(state, storage = globalThis.localStorage) {
+export function save(state, storage) {
   try {
-    storage.setItem(KEY, JSON.stringify(state));
+    (storage ?? globalThis.localStorage).setItem(KEY, JSON.stringify(state));
     return true;
   } catch {
     return false;

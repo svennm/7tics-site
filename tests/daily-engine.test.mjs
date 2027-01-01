@@ -164,3 +164,16 @@ test('the day: its squares, its total, a line a round, and the text to share', (
   assert.equal(M.ratingMove(from, from), '1200');
   assert.equal(M.ratingMove(to, from), '1200 (−16)');
 });
+
+test('the game runs without a record where the browser keeps storage from the page', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('storage is blocked'); } });
+  try {
+    const s = Store.load();
+    assert.deepEqual(s.days, {});
+    assert.equal(Store.save(s), false);
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'localStorage', had);
+    else delete globalThis.localStorage;
+  }
+});

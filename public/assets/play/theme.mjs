@@ -8,11 +8,11 @@ const TOKENS = ['bg', 'bg2', 'card', 'line', 'ink', 'text', 'up', 'up-d', 'up-hi
 export const skin = () => (SKINS.includes(document.documentElement.dataset.skin) ? document.documentElement.dataset.skin : SKINS[0]);
 
 // Puts a skin on and remembers it on this device. Returns the skin that is on.
-export function setSkin(name, storage = globalThis.localStorage) {
+export function setSkin(name, storage) {
   const to = SKINS.includes(name) ? name : SKINS[0];
   document.documentElement.dataset.skin = to;
   try {
-    storage.setItem(KEY, to);
+    (storage ?? globalThis.localStorage).setItem(KEY, to);   // asking for it can throw too, where the browser keeps it back
   } catch {}
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = palette().bg;
