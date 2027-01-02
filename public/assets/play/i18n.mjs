@@ -122,7 +122,7 @@ export function applyPage(doc = document) {
 
 // The switch in the top bar: it names the other language and goes to its page. On an address that is neither page
 // (a copy), the choice is kept and the page opened again.
-export function wireSwitch(a, { path = location.pathname, store = localStorage } = {}) {
+export function wireSwitch(a, { path = location.pathname, store = null } = {}) {
   if (!a) return;
   const to = now === 'fr' ? 'en' : 'fr';
   a.textContent = to.toUpperCase();
@@ -135,7 +135,7 @@ export function wireSwitch(a, { path = location.pathname, store = localStorage }
   a.hidden = false;
   a.addEventListener('click', () => {
     try {
-      store.setItem(LANG_KEY, to);
+      (store ?? localStorage).setItem(LANG_KEY, to);   // a browser that keeps nothing still follows the link
     } catch {}
   });
 }
