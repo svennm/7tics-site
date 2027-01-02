@@ -10,6 +10,7 @@
 import { fmtPx, swings, typicalBar } from './engine.mjs';
 import { calm } from './fx.mjs';
 import { alpha } from './theme.mjs';
+import * as I from './i18n.mjs';   // the chart has its own t's (a time, a try): the words are asked for as I.t()
 
 const GUTTER = 9;      // empty candle slots between the newest candle and the axis
 const GRAB = 26;       // px: a touch this near a line picks it up without moving it
@@ -786,7 +787,7 @@ export class Chart {
       if ((j - at) % each !== 0) continue;
       const x = this.xAt((list[j].a + list[j].b) / 2);
       if (x < 16 || x > this.plotR - 14) continue;
-      g.fillText(j === at ? (this.done ? 'start' : 'now') : j < at ? `−${at - j}` : `+${j - at}`, x, this.H - this.timeH / 2);
+      g.fillText(j === at ? I.t(this.done ? 'start' : 'now') : j < at ? `−${at - j}` : `+${j - at}`, x, this.H - this.timeH / 2);
     }
   }
 
@@ -1015,21 +1016,21 @@ export class Chart {
     // The marks first: the +1R line, and the stop the trade began with once it has been moved.
     const r = (px) => ((px - p.entry) * s) / p.one;
     if (p.one > 0 && (p.target == null || Math.abs(r(p.target) - 1) > 0.2)) note(line(p.entry + s * p.one, alpha(C.up, 0.4), 1, [2, 5]), '+1R', alpha(C.up, 0.8));
-    if (p.first != null && Math.abs(p.first - p.stop) > 1e-9) note(line(p.first, alpha(C.down, 0.45), 1, [2, 5]), 'First stop', alpha(C.down, 0.85));
+    if (p.first != null && Math.abs(p.first - p.stop) > 1e-9) note(line(p.first, alpha(C.down, 0.45), 1, [2, 5]), I.t('First stop'), alpha(C.down, 0.85));
 
     const ye = line(p.entry, alpha(C.gold, 0.8), p.live === 'trade' ? 1 : 1.5, [5, 4]);
     const ys = line(p.stop, C.down, 2, []);
     const yt = p.target != null ? line(p.target, C.up, 2, []) : null;
-    const entry = p.live === 'trade' ? 'In' : p.waits ? 'Waits here' : 'In here';
-    this.pill(g, this.plotL + 8, ye, wide || p.live !== 'trade' ? entry : 'In', C.gold);
+    const entry = p.live === 'trade' ? I.t('In') : p.waits ? I.t('Waits here') : I.t('In here');
+    this.pill(g, this.plotL + 8, ye, wide || p.live !== 'trade' ? entry : I.t('In'), C.gold);
     let stop;
-    if (p.live === 'trade') stop = p.keeps >= 0.005 ? `Stop keeps +${p.keeps.toFixed(2)}R` : p.keeps > -0.005 ? 'Stop at your entry' : `Stop costs ${Math.abs(p.keeps).toFixed(2)}R`;
+    if (p.live === 'trade') stop = p.keeps >= 0.005 ? I.t('Stop keeps +{r}R', { r: p.keeps.toFixed(2) }) : p.keeps > -0.005 ? I.t('Stop at your entry') : I.t('Stop costs {r}R', { r: Math.abs(p.keeps).toFixed(2) });
     else {
       const cost = Math.abs(p.entry - p.stop) / p.one;
-      stop = `Wrong here: costs ${cost < 0.995 ? `${cost.toFixed(2)}R` : '1R'}`;
+      stop = I.t('Wrong here: costs {r}', { r: cost < 0.995 ? `${cost.toFixed(2)}R` : '1R' });
     }
     this.pill(g, this.plotL + 8, ys, stop, p.live === 'trade' && p.keeps >= 0.005 ? C.up : C.down);
-    if (yt != null) this.pill(g, this.plotL + 8, yt, `Target +${r(p.target).toFixed(Math.abs(r(p.target)) >= 10 ? 0 : 1)}R`, C.up);
+    if (yt != null) this.pill(g, this.plotL + 8, yt, I.t('Target +{r}R', { r: r(p.target).toFixed(Math.abs(r(p.target)) >= 10 ? 0 : 1) }), C.up);
     if (p.live === 'aim') {
       handle(ye, C.gold, held('entry'), true);
       handle(ys, C.down, held('stop'));
@@ -1131,11 +1132,11 @@ export class Chart {
       else if (k.kind === 'add') tri(x, y, k.side, 6.5, C.text);
       else if (k.kind === 'ghost_out') {
         ring(x, y, C.cyan);
-        if (this.done) name(x, y, -16, 'Ghost out', C.cyan);
+        if (this.done) name(x, y, -16, I.t('Ghost out'), C.cyan);
       } else {
-        const t = m.tries.find((v) => v.outAt === k.at), color = !t || Math.abs(t.allR) < 0.005 ? C.gold : t.allR > 0 ? C.up : C.down;
+        const tried = m.tries.find((v) => v.outAt === k.at), color = !tried || Math.abs(tried.allR) < 0.005 ? C.gold : tried.allR > 0 ? C.up : C.down;
         ring(x, y, color);
-        if (this.done) name(x, y, 16, 'You out', color);
+        if (this.done) name(x, y, 16, I.t('You out'), color);
       }
     }
   }

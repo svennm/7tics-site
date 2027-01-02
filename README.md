@@ -101,6 +101,21 @@ own midnight.
   TradFi perpetuals (gold, silver, copper, crude oil, natural gas, QQQ, SPY and large stocks). No meme coins. Each
   has a whole-number `weight`: how often it comes first when a round is picked. A TradFi chart is drawn without
   Saturday and Sunday (UTC), when those contracts barely trade; its `truth.kind` is `tradfi`.
+- The daily is in English at `/play` and in French at `/jouer`: the same page, the same game, the same record.
+  `play.html` and the code are written in English, once. French is looked up by the English:
+  `public/assets/play/fr.mjs` is the dictionary (the page's words, the lesson, More, the account, and what the
+  year's files carry in English: market hours, facts, notes, the few market names that are words), and `i18n.mjs`
+  puts it in: `t('…')` in the code, and for the page's own markup a walk over its text when it opens. What a round
+  says comes from the rules file, `match.mjs`, which is a port and is not touched: `match-fr.mjs` has the same
+  sentences in French, chosen by the same conditions. The server writes a French head into `/jouer`
+  (`lib/play-fr.mjs`: title, description, address, and its own link picture `og-fr.png`, made by
+  `tools/card/play.html?lang=fr`), because what builds a link preview runs no script. A first visit to `/play` from
+  a French browser goes to `/jouer`; the FR / EN switch in the top bar goes to the other page and the device keeps
+  the choice. The mail to reset a password is in the language of the page it was asked on.
+  To add a sentence: write it in English where it is used, and its French in `fr.mjs` (in `match-fr.mjs` for one
+  of the round's). `tests/daily-french.test.mjs` fails on any sentence of the page or the code without French, on a
+  fact, note or hours phrase of the year's files it cannot say in French, and on a round that says something in one
+  language and not the other, or with other numbers.
 - `public/assets/play/play.css` holds every colour, as tokens, in three skins (`gold`, the default, `ocean`,
   `paper`). The colours button in the top bar cycles them; `/play?skin=ocean` opens one. `theme.mjs` hands the same
   tokens to the chart, the share card and the confetti. What a colour means is the same in every skin: gold is the

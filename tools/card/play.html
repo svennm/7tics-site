@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- The picture a chat app or X shows for a link to /play (public/assets/play/og.png): this page, 1200 by 630,
-     photographed in a browser. The chart is made up here; no market is in it. -->
+     photographed in a browser. With ?lang=fr it is the picture for /jouer (og-fr.png). The chart is made up here; no
+     market is in it. -->
 <html><head><meta charset="UTF-8">
 <style>
 @font-face { font-family: 'Anybody'; src: url('../../public/assets/play/fonts/anybody.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; }
@@ -15,6 +16,7 @@ body::before { content: ''; position: absolute; inset: 0; background: radial-gra
 h1 { margin-top: 46px; font: 900 82px/0.96 'Anybody'; font-stretch: 106%; letter-spacing: -0.035em; white-space: nowrap; }
 h1 em { font-style: normal; color: #f6c945; }
 .url { margin-top: auto; font: 700 30px 'JetBrains Mono'; color: #f6c945; }
+.url i { font-style: normal; }
 .url span { color: rgba(248, 243, 231, 0.7); font: 500 28px 'Instrument Sans'; margin-left: 18px; }
 .right { position: absolute; right: 64px; top: 60px; bottom: 58px; width: 488px; display: grid; grid-template-rows: 1fr auto; gap: 18px; }
 .card { position: relative; border-radius: 26px; background: #191714; box-shadow: 0 0 0 2px #36312a; overflow: hidden; }
@@ -29,8 +31,8 @@ h1 em { font-style: normal; color: #f6c945; }
 <body>
 <div class="left">
   <div class="brand">7tics</div>
-  <h1>3 charts.<br>No ticker.<br>No date.<br><em>Call it.</em></h1>
-  <div class="url">7tics.com/play<span>A new set every day</span></div>
+  <h1 id="h">3 charts.<br>No ticker.<br>No date.<br><em>Call it.</em></h1>
+  <div class="url"><i id="u">7tics.com/play</i><span id="u2">A new set every day</span></div>
 </div>
 <div class="right">
   <div class="card">
@@ -38,9 +40,22 @@ h1 em { font-style: normal; color: #f6c945; }
     <span class="pill" id="p-t" style="right: 14px; background: #34d98f; color: #06170e">Target</span>
     <span class="pill" id="p-s" style="right: 14px; background: #ff5f5f; color: #1c0606">Wrong here</span>
   </div>
-  <div class="btns"><b class="long">Go long</b><b class="short">Go short</b><b class="out">Stay out</b></div>
+  <div class="btns"><b class="long" id="b-l">Go long</b><b class="short" id="b-s">Go short</b><b class="out" id="b-o">Stay out</b></div>
 </div>
 <script>
+// The French picture: the same card with the words of /jouer. The headline is longer, so it is set a little smaller.
+if (new URLSearchParams(location.search).get('lang') === 'fr') {
+  const say = (id, html) => (document.getElementById(id).innerHTML = html);
+  document.documentElement.lang = 'fr';
+  say('h', '3 graphiques.<br>Sans nom.<br>Sans date.<br><em>À vous.</em>');
+  say('u', '7tics.com/jouer'); say('u2', 'Nouveaux chaque jour');
+  say('p-t', 'Objectif'); say('p-s', 'Tort ici');
+  say('b-l', 'Long'); say('b-s', 'Short'); say('b-o', 'Passer');
+  const h = document.getElementById('h');
+  const fit = () => { for (let px = 82; px > 50 && h.scrollWidth > h.parentElement.clientWidth; px -= 1) h.style.fontSize = `${px}px`; };
+  fit();
+  document.fonts.ready.then(fit);   // measured again in its own face
+}
 // Made-up candles, drawn the way the game draws them. No market's data is in this picture.
 let seed = 7;
 const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;

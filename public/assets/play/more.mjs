@@ -3,10 +3,10 @@
 // behind a share or a metal was open. A round carries it as `more` (tools/daily/lib/background.mjs builds it from the
 // published history of the round's real dates): lists of what changed and after how many played candles. Here are the
 // sentences. General words only: no rate, no name, no date before the reveal. Context, not a signal, and no part of
-// the rating. Pure: no page, no clock.
+// the rating. Pure: no page, no clock. The words go through i18n.mjs, so they come in the page's language.
+import { t } from './i18n.mjs';
 
 const CLASS = { stocks: 'Stocks', indexes: 'Indexes', metals: 'Metals', energy: 'Energy' };
-const NONE = 'Not stored for this stretch.';
 
 // What a list says after `k` played candles: the values of its newest entry, or null when there is none.
 function at(list, k) {
@@ -26,41 +26,41 @@ export function assetLine(more, k) {
   const name = CLASS[more?.cls];
   if (!name) return '';
   const why = at(more.hours, k)?.[0] ?? '';
-  return why ? `${name}: ${why}` : name;
+  return why ? t('{name}: {why}', { name: t(name), why: t(why) }) : t(name);
 }
 
 function funding(more, k) {
   const f = at(more.fund, k);
   if (!f || f[0] === null) return null;
-  if (f[0] === 0) return 'Neither side is paying the other.';
+  if (f[0] === 0) return t('Neither side is paying the other.');
   const much = ['less than usual', 'about as much as usual', 'more than usual', 'far more than usual'][f[1]] ?? 'about as much as usual';
-  return `${f[0] > 0 ? 'Longs are paying shorts' : 'Shorts are paying longs'}, ${much} for this market.`;
+  return t('{who}, {much} for this market.', { who: t(f[0] > 0 ? 'Longs are paying shorts' : 'Shorts are paying longs'), much: t(much) });
 }
 function options(more, k) {
   const o = at(more.opt, k);
   if (!o || o[0] === null) return null;
-  return `They price in ${o[0] > 0 ? 'a bigger move than usual' : o[0] < 0 ? 'a smaller move than usual' : 'about the usual move'} for this market.`;
+  return t('They price in {what} for this market.', { what: t(o[0] > 0 ? 'a bigger move than usual' : o[0] < 0 ? 'a smaller move than usual' : 'about the usual move') });
 }
 function positions(more, k) {
   const p = at(more.pos, k);
   if (!p || p[0] === null) return null;
   const said = [];
-  if (p[0] !== 2) said.push(`open interest ${way(p[0])}, price ${way(p[1])}`);
-  if (p[2] !== 2) said.push(p[2] > 0 ? 'more accounts long than usual' : p[2] < 0 ? 'fewer accounts long than usual' : 'about as many accounts long as usual');
-  return said.length ? `${cap(said.join('; '))}.` : null;
+  if (p[0] !== 2) said.push(t('open interest {oi}, price {px}', { oi: t(way(p[0])), px: t(way(p[1])) }));
+  if (p[2] !== 2) said.push(t(p[2] > 0 ? 'more accounts long than usual' : p[2] < 0 ? 'fewer accounts long than usual' : 'about as many accounts long as usual'));
+  return said.length ? `${cap(said.join(t('; ')))}.` : null;
 }
 function taking(more, k) {
-  const t = at(more.take, k);
-  if (!t || t[0] === null) return null;
-  return `Over the last hour ${t[0] > 0 ? 'more was bought than sold' : t[0] < 0 ? 'more was sold than bought' : 'about as much was bought as sold'} at the market.`;
+  const b = at(more.take, k);
+  if (!b || b[0] === null) return null;
+  return t('Over the last hour {what} at the market.', { what: t(b[0] > 0 ? 'more was bought than sold' : b[0] < 0 ? 'more was sold than bought' : 'about as much was bought as sold') });
 }
 
 // The lines after `k` played candles: [{ key, label, text, none }]. `none`: nothing was published for it there.
 export function lines(more, k) {
   if (!more) return [];
-  const out = [], say = (key, label, text) => out.push({ key, label, text: text ?? NONE, none: text == null });
+  const out = [], say = (key, label, text) => out.push({ key, label: t(label), text: text ?? t('Not stored for this stretch.'), none: text == null });
   const asset = assetLine(more, k);
-  if (asset) say('market', 'Market', `${asset}.${more.cls === 'stocks' ? ' Its company\u2019s report dates are not stored.' : ''}`);
+  if (asset) say('market', 'Market', `${asset}.${more.cls === 'stocks' ? t(' Its company\u2019s report dates are not stored.') : ''}`);
   say('funding', 'Funding', funding(more, k));
   say('positions', 'Positions', positions(more, k));
   const flow = taking(more, k);
@@ -100,7 +100,7 @@ export function fundingTold(due, marks, hist) {
     traded = true;
   }
   if (!traded) return '';
-  if (n === 0) return 'No funding fell due while you were in.';
-  if (Math.abs(cost) < 0.05) return 'The funding due while you were in was under 0.05R: it did not matter.';
-  return `The funding due while you were in would have ${cost > 0 ? 'cost' : 'earned'} you ${Math.abs(cost).toFixed(2)}R; your result leaves it out.`;
+  if (n === 0) return t('No funding fell due while you were in.');
+  if (Math.abs(cost) < 0.05) return t('The funding due while you were in was under 0.05R: it did not matter.');
+  return t(cost > 0 ? 'The funding due while you were in would have cost you {r}R; your result leaves it out.' : 'The funding due while you were in would have earned you {r}R; your result leaves it out.', { r: Math.abs(cost).toFixed(2) });
 }

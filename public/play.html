@@ -12,7 +12,27 @@ try {
   var k = new URLSearchParams(location.search).get('skin') || localStorage.getItem('7tics.daily.skin');
   if (k === 'gold' || k === 'ocean' || k === 'paper') document.documentElement.dataset.skin = k;
 } catch (e) {}
+// The language. /jouer is French and /play English; /play goes to /jouer on a device that chose French, or on a
+// first visit from a French browser. Anywhere else (a copy of the page) one address serves both. The same rule as
+// pickLang in i18n.mjs. A French page is shown once its words are in (i18n.mjs), or after a moment whatever happens.
+try {
+  var h = document.documentElement, at = location.pathname.replace(/\/+$/, ''), q = new URLSearchParams(location.search).get('lang');
+  var kept = localStorage.getItem('7tics.daily.lang'), ok = function (l) { return l === 'fr' || l === 'en'; };
+  var want = ok(q) ? q : ok(kept) ? kept : /^fr\b/i.test(navigator.language || '') ? 'fr' : 'en';
+  if (at === '/play' && want === 'fr') location.replace('/jouer' + location.search.replace(/([?&])lang=[^&]*&?/, '$1').replace(/[?&]$/, '') + location.hash);
+  else if (at !== '/play' && at !== '/jouer') h.lang = want;
+} catch (e) {}
+if (document.documentElement.lang === 'fr') {
+  document.documentElement.classList.add('i18n-wait');
+  setTimeout(function () { document.documentElement.classList.remove('i18n-wait'); }, 2500);
+}
 </script>
+<link rel="canonical" href="https://7tics.com/play">
+<link rel="alternate" hreflang="en" href="https://7tics.com/play">
+<link rel="alternate" hreflang="fr" href="https://7tics.com/jouer">
+<link rel="alternate" hreflang="x-default" href="https://7tics.com/play">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:title" content="7tics daily — 3 charts a day">
 <meta property="og:description" content="Three real charts, disguised. Long, short or stay out. Race your ghost, earn a rating. A new set every day.">
 <meta property="og:type" content="website">
@@ -26,7 +46,7 @@ try {
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210d">
 <link rel="preload" href="/assets/play/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/play/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/play/play.css?v=20270102c">
+<link rel="stylesheet" href="/assets/play/play.css?v=20270102d">
 </head>
 <body>
 
@@ -34,6 +54,7 @@ try {
   <a class="brand" href="/" aria-label="7tics home">7tics</a>
   <span class="daily">daily</span>
   <span class="grow"></span>
+  <a class="lang" id="lang" href="/jouer" hreflang="fr" lang="fr" aria-label="Passer en français" title="Français">FR</a>
   <button class="textbtn gold" id="top-acct" type="button" hidden>Sign up</button>
   <button class="icon" id="sound" type="button" aria-pressed="false" aria-label="Sound" title="Sound">
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4H4z"/><path class="wave" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5m0-5l-5 5"/></svg>
@@ -340,11 +361,11 @@ try {
   <p>What marks a round down: adding while the trade is losing, an add outside the plan, more at risk than the round allows, moving the stop further away, getting out with nothing on the chart for it, a third try at the same idea, a stop inside the market's own noise or too far away to be wrong, going against the move with nothing there, and naming a reason the chart did not show.</p>
   <p>An add is sound when the trade is already working, it is made at a level, the stop has been moved up behind it, all the open risk stays inside 1R, and the 2R line is not already close.</p>
   <h3 id="why">What can I do with the chart?</h3>
-  <p>Look at it the way you would your own. Zoom with the mouse wheel or two fingers, drag the empty chart to move back through it, and tap it twice to come back to now. The timeframe buttons in its corner, or the <b>,</b> and <b>.</b> keys, show the same market in longer candles, with 48 more of them from before the round. On a wide screen those charts also stand beside the one you play; on a phone the button with two panes puts one under it.</p>
-  <p><b>More</b> (or the <b>M</b> key) is what a desk would know beside the chart, from the real figures of the chart's own dates: who is paying funding and whether that is more than usual for this market, whether open interest is rising or falling against the price and how many accounts are long, who has been buying at the market over the last hour, and for Bitcoin and Ethereum whether the options price in a bigger move than usual. For a share, an index fund, a metal or an energy contract it also says what kind of market it is and whether the market behind it is open. All of it in general words, so it cannot give the name or the date away; the numbers come at the reveal. It changes as the candles run. Scheduled reports are not stored, so a release can fall inside a chart without a word of warning. None of it counts for the rating.</p>
+  <p data-t="how.look">Look at it the way you would your own. Zoom with the mouse wheel or two fingers, drag the empty chart to move back through it, and tap it twice to come back to now. The timeframe buttons in its corner, or the <b>,</b> and <b>.</b> keys, show the same market in longer candles, with 48 more of them from before the round. On a wide screen those charts also stand beside the one you play; on a phone the button with two panes puts one under it.</p>
+  <p data-t="how.more"><b>More</b> (or the <b>M</b> key) is what a desk would know beside the chart, from the real figures of the chart's own dates: who is paying funding and whether that is more than usual for this market, whether open interest is rising or falling against the price and how many accounts are long, who has been buying at the market over the last hour, and for Bitcoin and Ethereum whether the options price in a bigger move than usual. For a share, an index fund, a metal or an energy contract it also says what kind of market it is and whether the market behind it is open. All of it in general words, so it cannot give the name or the date away; the numbers come at the reveal. It changes as the candles run. Scheduled reports are not stored, so a release can fall inside a chart without a word of warning. None of it counts for the rating.</p>
   <p>The plan is one box: green to the target, red to the stop. Drag a line to change it, or the inside of the box to move the whole plan. In a trade only the stop still moves.</p>
   <p>Before a trade you say why: one tap on a reason goes in with it. To name more than one, up to three, hold a reason down (or shift and click, or shift with its number key): it joins the sentence without going in, and Enter or Go in then goes with all of them. Each reason you name is checked against the chart.</p>
-  <p>You can draw on it: a level, a trend line or a box, from the buttons beside the timeframes or the <b>V</b>, <b>T</b> and <b>B</b> keys. Drag one to move it, drag an end to change it; <b>Z</b> takes the last change back and <b>E</b> cleans the chart. What you draw is yours for the round and stays put in every timeframe. In a trade the round slows down near your drawings and stops to ask when the price gets to one, as it does at your stop and your target. A trend line counts on along its slope, and a box on to the right, which is why both are drawn on, fainter.</p>
+  <p data-t="how.draw">You can draw on it: a level, a trend line or a box, from the buttons beside the timeframes or the <b>V</b>, <b>T</b> and <b>B</b> keys. Drag one to move it, drag an end to change it; <b>Z</b> takes the last change back and <b>E</b> cleans the chart. What you draw is yours for the round and stays put in every timeframe. In a trade the round slows down near your drawings and stops to ask when the price gets to one, as it does at your stop and your target. A trend line counts on along its slope, and a box on to the right, which is why both are drawn on, fainter.</p>
   <p>What you cannot do is look past now, or look anything up: there is no ticker, no date and no news beyond what More says, and the candles are the same for everyone who plays today. A longer candle that is still forming is made only of the candles that have ended. Some rounds have fewer timeframes: that market's history did not reach back far enough.</p>
   <h3>The small print</h3>
   <p>Scores are in R, with no fees and no slippage. A stop fills at the stop, or at the candle's open when price jumped past it. When one candle touches both your stop and your target, the stop counts. An order that waits for the price is taken off after 24 candles, and a round that never traded is not rated. <span id="sheet-kept">Your record and your rating live in this browser only.</span> It is a game, not advice.</p>
@@ -466,6 +487,6 @@ try {
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p class="noscript">The daily needs JavaScript to draw its charts.</p></noscript>
-<script type="module" src="/assets/play/app.mjs?v=20270102c"></script>
+<script type="module" src="/assets/play/app.mjs?v=20270102d"></script>
 </body>
 </html>

@@ -10,10 +10,14 @@ import * as Store from './store.mjs';
 import * as A from './account.mjs';
 import { shareCard } from './card.mjs';
 import { alpha, nextSkin, palette, setSkin } from './theme.mjs';
+import * as I from './i18n.mjs';
+import * as Fr from './match-fr.mjs';
+
+const { t, tn } = I;
+// What the round says, in the page's language. The rules are match.mjs's in every language.
+const W = I.lang() === 'fr' ? Fr : M;
 
 const $ = (id) => document.getElementById(id);
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const BREATH_MS = 900;   // the clock waits this long after a trade ends, so what happened can be read
 
 const S = {
@@ -47,31 +51,24 @@ const pad3 = (n) => String(n).padStart(3, '0');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const sgn = (side) => (side === 'long' ? 1 : -1);
 const rMark = (r) => (r > 0.0049 ? 'win' : r < -0.0049 ? 'loss' : 'flat');
-const prettyDay = (date) => {
-  const d = new Date(`${date}T00:00:00Z`);
-  return `${DOW[d.getUTCDay()]}, ${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
-};
-const shortDay = (date) => `${MON[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8))}`;
-function prettyRange(from, to) {
-  const a = new Date(from), b = new Date(Date.parse(to) - 60000);
-  const day = (d) => `${MON[d.getUTCMonth()]} ${d.getUTCDate()}`;
-  const same = a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10);
-  if (same) return `${day(a)}, ${a.getUTCFullYear()}`;
-  const years = a.getUTCFullYear() === b.getUTCFullYear() ? '' : `, ${a.getUTCFullYear()}`;
-  return `${day(a)}${years} – ${day(b)}, ${b.getUTCFullYear()}`;
-}
+const { prettyDay, shortDay, prettyRange } = I;
 const rec = () => Store.day(S.store, S.date, S.today);
 const keep = () => Store.save(S.store);
-const nameOf = (t) => (t.name.toUpperCase() === t.coin ? t.name : `${t.name} (${t.coin})`);
-const stateOf = (e) => (e.unfilled ? 'Not filled' : e.passed ? 'Passed' : M.fmtR(e.youR));
+// "Nvidia (NVDA)"; a name that is its id in other letters is shown once ("Gold"), and a name that is a word is said in
+// the page's language, with the id it then no longer repeats ("Or (GOLD)").
+function nameOf(tr) {
+  const name = I.known(tr.name);
+  return name.toUpperCase() === tr.coin ? name : `${name} (${tr.coin})`;
+}
+const stateOf = (e) => (e.unfilled ? t('Not filled') : e.passed ? t('Passed') : M.fmtR(e.youR));
 
 let toastTimer = 0;
 function toast(text) {
-  const t = $('toast');
-  t.textContent = text;
-  t.hidden = false;
+  const el = $('toast');
+  el.textContent = text;
+  el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), 2200);
+  toastTimer = setTimeout(() => (el.hidden = true), 2200);
 }
 
 // The ghost's face. mood: idle, smug, sad. Its colours are the skin's, so they are given as CSS variables.
@@ -127,23 +124,23 @@ const acct = {
 const sameName = (a, b) => !!a && !!b && A.nameKey(a) === A.nameKey(b);
 const midRound = () => S.screen === 'round' && S.view !== 'result';
 
-const EMAIL_WORDS = { empty: 'Type your email.', long: 'That email is too long.', shape: "That doesn't look like an email address." };
-const NAME_WORDS = { short: `A name is at least ${A.NAME_MIN} characters.`, long: `A name is at most ${A.NAME_MAX} characters.`, chars: 'Letters, digits, - and _ only.', reserved: "That name isn't available." };
-const PASS_WORDS = { short: `A password is at least ${A.PASS_MIN} characters.`, long: 'That password is too long.', name: "Your password can't be your name or your email.", common: 'That password is too easy to guess.' };
+const EMAIL_WORDS = { empty: t('Type your email.'), long: t('That email is too long.'), shape: t("That doesn't look like an email address.") };
+const NAME_WORDS = { short: t('A name is at least {n} characters.', { n: A.NAME_MIN }), long: t('A name is at most {n} characters.', { n: A.NAME_MAX }), chars: t('Letters, digits, - and _ only.'), reserved: t("That name isn't available.") };
+const PASS_WORDS = { short: t('A password is at least {n} characters.', { n: A.PASS_MIN }), long: t('That password is too long.'), name: t("Your password can't be your name or your email."), common: t('That password is too easy to guess.') };
 function errorWords(e) {
   const w = e?.what;
   if (w === 'name') return NAME_WORDS[e.why] ?? NAME_WORDS.chars;
   if (w === 'password') return PASS_WORDS[e.why] ?? PASS_WORDS.short;
   if (w === 'email') return EMAIL_WORDS[e.why] ?? EMAIL_WORDS.shape;
-  if (w === 'taken') return 'That name is taken.';
-  if (w === 'email_taken') return 'That email already has an account. Log in with it instead.';
-  if (w === 'no_match') return "That login and password don't match.";
-  if (w === 'no_mail') return "Resetting by email isn't switched on yet.";
-  if (w === 'expired') return 'That link has been used, or is more than an hour old.';
-  if (w === 'busy') return 'Too many tries. Wait a few minutes.';
-  if (w === 'offline') return "Can't reach 7tics. Check your connection.";
-  if (w === 'signed_out') return 'You are logged out here. Log in again.';
-  return "That didn't work. Try again in a moment.";
+  if (w === 'taken') return t('That name is taken.');
+  if (w === 'email_taken') return t('That email already has an account. Log in with it instead.');
+  if (w === 'no_match') return t("That login and password don't match.");
+  if (w === 'no_mail') return t("Resetting by email isn't switched on yet.");
+  if (w === 'expired') return t('That link has been used, or is more than an hour old.');
+  if (w === 'busy') return t('Too many tries. Wait a few minutes.');
+  if (w === 'offline') return t("Can't reach 7tics. Check your connection.");
+  if (w === 'signed_out') return t('You are logged out here. Log in again.');
+  return t("That didn't work. Try again in a moment.");
 }
 
 function renderAccount() {
@@ -157,27 +154,30 @@ function renderAccount() {
   if (inn || owner) {
     const b = document.createElement('b'), i = document.createElement('i');
     b.textContent = inn ? acct.user.name : owner;
-    i.textContent = !inn ? (acct.known ? 'Logged out on this device' : 'Not saved yet: offline') : acct.state === 'waiting' ? 'Not saved yet: will try again' : acct.state === 'saving' ? 'Saving…' : 'Saved to your account';
+    i.textContent = !inn ? (acct.known ? t('Logged out on this device') : t('Not saved yet: offline')) : acct.state === 'waiting' ? t('Not saved yet: will try again') : acct.state === 'saving' ? t('Saving…') : t('Saved to your account');
     i.className = inn && acct.state === 'saved' ? '' : 'wait';
     text.append(b, ' ', i);
-  } else text.textContent = 'You are playing as a guest. Your rating is kept in this browser.';
+  } else text.textContent = t('You are playing as a guest. Your rating is kept in this browser.');
   $('sum-keep').hidden = inn || !!owner || !acct.on;
   const top = $('top-acct');
   top.hidden = line.hidden;
-  top.textContent = inn ? acct.user.name : owner ? 'Log in' : 'Sign up';
+  top.textContent = inn ? acct.user.name : owner ? t('Log in') : t('Sign up');
+  // Where the bar is short of room and the words are long (French on a phone) it shows one short word instead.
+  if (inn) delete top.dataset.brief, top.removeAttribute('aria-label');
+  else (top.dataset.brief = t('Account')), top.setAttribute('aria-label', top.textContent);
   top.classList.toggle('gold', !inn);
   top.classList.toggle('ghost', inn);
-  const kept = inn ? 'Your record and your rating are kept with your account, and in this browser.' : acct.on ? 'Your record and your rating are kept in this browser only, unless you make an account.' : null;
+  const kept = inn ? t('Your record and your rating are kept with your account, and in this browser.') : acct.on ? t('Your record and your rating are kept in this browser only, unless you make an account.') : null;
   if (kept) $('fine-kept').textContent = $('sheet-kept').textContent = kept;
   const view = acct.view === 'new' ? 'new' : inn ? 'user' : acct.view;
   for (const [id, is] of [['acct-guest', 'form'], ['acct-lost', 'lost'], ['acct-new', 'new'], ['acct-user', 'user']]) $(id).hidden = view !== is;
   $('acct-forgot').hidden = acct.tab !== 'login' || !acct.mail;
   if (inn) {
     $('acct-who').textContent = acct.user.name;
-    $('acct-mail').textContent = acct.user.email ?? 'none yet';
-    $('acct-em').querySelector('summary').textContent = acct.user.email ? 'Change my email' : 'Add my email';
+    $('acct-mail').textContent = acct.user.email ?? t('none yet');
+    $('acct-em').querySelector('summary').textContent = acct.user.email ? t('Change my email') : t('Add my email');
     const n = A.finished(A.carried(S.store));
-    $('acct-state').textContent = acct.state === 'waiting' ? "Your latest rounds aren't saved to your account yet. They will be, once 7tics can be reached." : `${n} round${n === 1 ? '' : 's'} saved to your account.`;
+    $('acct-state').textContent = acct.state === 'waiting' ? t("Your latest rounds aren't saved to your account yet. They will be, once 7tics can be reached.") : tn(n, '{n} round saved to your account.', '{n} rounds saved to your account.');
   }
 }
 
@@ -279,23 +279,23 @@ function setTab(tab) {
   $('tab-signup').setAttribute('aria-selected', String(fresh));
   $('tab-login').setAttribute('aria-selected', String(!fresh));
   $('f-email').hidden = $('acct-lead').hidden = !fresh;
-  $('l-name').textContent = fresh ? 'Username' : 'Username or email';
+  $('l-name').textContent = fresh ? t('Username') : t('Username or email');
   name.maxLength = fresh ? A.NAME_MAX : A.EMAIL_MAX;
   if (fresh && name.value.includes('@')) name.value = '';
   $('acct-pass').autocomplete = fresh ? 'new-password' : 'current-password';
-  $('acct-go').textContent = fresh ? 'Sign up' : 'Log in';
-  $('acct-title').textContent = fresh ? 'Keep your rating' : 'Welcome back';
+  $('acct-go').textContent = fresh ? t('Sign up') : t('Log in');
+  $('acct-title').textContent = fresh ? t('Keep your rating') : t('Welcome back');
   $('acct-err').textContent = '';
   $('acct-forgot').hidden = fresh || !acct.mail;
   $('acct-note').textContent = fresh
-    ? "Your email is how you reset a forgotten password. Your username is the name on your rating. The rounds you've played here as a guest come with you."
-    : 'Rounds played in this browser as a guest are added to your record. Where a chart was played twice, the earlier play stands.';
+    ? t("Your email is how you reset a forgotten password. Your username is the name on your rating. The rounds you've played here as a guest come with you.")
+    : t('Rounds played in this browser as a guest are added to your record. Where a chart was played twice, the earlier play stands.');
 }
 const busy = (form, on) => form.querySelectorAll('button, input').forEach((el) => (el.disabled = on));
 function showHide(input, btn) {
   const on = input.type === 'password';
   input.type = on ? 'text' : 'password';
-  btn.textContent = on ? 'Hide' : 'Show';
+  btn.textContent = on ? t('Hide') : t('Show');
   btn.setAttribute('aria-pressed', String(on));
 }
 // This browser is now `user`'s: logged in by signing up, logging in or a reset link.
@@ -320,12 +320,12 @@ async function submitAccount(ev) {
   if (fresh) {
     const off = A.emailProblem(email), bad = off ? null : A.nameProblem(name), weak = off || bad ? null : A.passwordProblem(pass, name, email);
     if (off || bad || weak) return void (err.textContent = off ? EMAIL_WORDS[off] : bad ? NAME_WORDS[bad] : PASS_WORDS[weak]);
-  } else if (!name || !pass) return void (err.textContent = 'Type your username or email, and your password.');
+  } else if (!name || !pass) return void (err.textContent = t('Type your username or email, and your password.'));
   busy(form, true);
   try {
     const user = fresh ? await A.signUp(email, name, pass) : await A.logIn(name, pass);
     $('acct-pass').value = '';
-    entered(user, fresh ? `You're in, ${user.name}` : `Welcome back, ${user.name}`, fresh);
+    entered(user, fresh ? t("You're in, {name}", { name: user.name }) : t('Welcome back, {name}', { name: user.name }), fresh);
   } catch (e) {
     err.textContent = errorWords(e);
   }
@@ -352,7 +352,7 @@ async function submitLost(ev) {
   if (off) return;
   busy(form, true);
   try {
-    await A.forgot(email);
+    await A.forgot(email, undefined, I.lang());
     form.hidden = $('fg-lead').hidden = true;
     $('fg-sent').hidden = false;
   } catch (e) {
@@ -371,7 +371,7 @@ async function openReset() {
   try {
     const { name } = await A.resetCheck(acct.token);
     $('rs-name').value = name;
-    $('rs-lead').textContent = `A new password for ${name}. Saving it logs you in here and logs every other device out.`;
+    $('rs-lead').textContent = t('A new password for {name}. Saving it logs you in here and logs every other device out.', { name });
   } catch (e) {
     if (e.what === 'expired') deadLink();
     else $('rs-err').textContent = errorWords(e);
@@ -394,7 +394,7 @@ async function submitReset(ev) {
     if (acct.user && !acct.claim) await A.sync(A.carried(S.store)).catch(() => {});   // whoever was logged in here keeps their rounds
     const user = await A.reset(acct.token, pass);
     $('rs-pass').value = '';
-    entered(user, `New password saved, ${user.name}`);
+    entered(user, t('New password saved, {name}', { name: user.name }));
   } catch (e) {
     if (e.what === 'expired') deadLink();
     else err.textContent = errorWords(e);
@@ -417,13 +417,13 @@ async function logOut() {
     S.store.days = {};
     keep();
     $('acct').close();
-    toast('Logged out');
+    toast(t('Logged out'));
     openDay(S.today);
   } catch (e) {
     if (e.what === 'signed_out') {
       acct.user = null;
       $('acct').close();
-    } else err.textContent = e.what === 'offline' ? "Can't reach 7tics, so your latest rounds can't be saved first. Try again when you're back online." : errorWords(e);
+    } else err.textContent = e.what === 'offline' ? t("Can't reach 7tics, so your latest rounds can't be saved first. Try again when you're back online.") : errorWords(e);
   }
   btn.disabled = false;
   renderAccount();
@@ -433,15 +433,15 @@ async function changePassword(ev) {
   const form = $('pw-form'), err = $('pw-err'), old = $('pw-old').value, next = $('pw-new').value;
   err.className = 'err';
   const weak = A.passwordProblem(next, acct.user?.name);
-  if (!old || weak) return void (err.textContent = !old ? 'Type your current password.' : PASS_WORDS[weak]);
+  if (!old || weak) return void (err.textContent = !old ? t('Type your current password.') : PASS_WORDS[weak]);
   busy(form, true);
   try {
     await A.changePassword(old, next);
     $('pw-old').value = $('pw-new').value = '';
     err.className = 'err ok';
-    err.textContent = 'Changed. Your other devices were logged out.';
+    err.textContent = t('Changed. Your other devices were logged out.');
   } catch (e) {
-    err.textContent = e.what === 'no_match' ? "That's not your current password." : errorWords(e);
+    err.textContent = e.what === 'no_match' ? t("That's not your current password.") : errorWords(e);
   }
   busy(form, false);
 }
@@ -450,7 +450,7 @@ async function changeEmail(ev) {
   const form = $('em-form'), err = $('em-err'), email = $('em-new').value.trim(), pass = $('em-pass').value;
   err.className = 'err';
   const off = A.emailProblem(email);
-  if (off || !pass) return void (err.textContent = off ? EMAIL_WORDS[off] : 'Type your password.');
+  if (off || !pass) return void (err.textContent = off ? EMAIL_WORDS[off] : t('Type your password.'));
   busy(form, true);
   try {
     const user = await A.changeEmail(pass, email);
@@ -458,16 +458,16 @@ async function changeEmail(ev) {
     $('em-new').value = $('em-pass').value = '';
     renderAccount();
     err.className = 'err ok';
-    err.textContent = 'Changed.';
+    err.textContent = t('Changed.');
   } catch (e) {
-    err.textContent = e.what === 'no_match' ? "That's not your password." : e.what === 'email_taken' ? 'Another account uses that email.' : errorWords(e);
+    err.textContent = e.what === 'no_match' ? t("That's not your password.") : e.what === 'email_taken' ? t('Another account uses that email.') : errorWords(e);
   }
   busy(form, false);
 }
 async function deleteAccount(ev) {
   ev.preventDefault();
   const form = $('del-form'), err = $('del-err'), pass = $('del-pass').value;
-  if (!pass) return void (err.textContent = 'Type your password.');
+  if (!pass) return void (err.textContent = t('Type your password.'));
   busy(form, true);
   try {
     await A.deleteAccount(pass);
@@ -477,10 +477,10 @@ async function deleteAccount(ev) {
     S.store.owner = null;   // the rounds stay in this browser, as a guest's
     keep();
     $('acct').close();
-    toast('Account deleted');
+    toast(t('Account deleted'));
     renderAccount();
   } catch (e) {
-    err.textContent = e.what === 'no_match' ? "That's not your password." : errorWords(e);
+    err.textContent = e.what === 'no_match' ? t("That's not your password.") : errorWords(e);
   }
   busy(form, false);
 }
@@ -541,11 +541,11 @@ async function openDay(date, then) {
   renderLobby();
   try {
     const r = await fetch(`/api/daily/${date}`);
-    if (r.status === 403) throw new Error("That day hasn't started yet.");
-    if (!r.ok) throw new Error("Couldn't load the charts. Try again in a moment.");
+    if (r.status === 403) throw new Error(t("That day hasn't started yet."));
+    if (!r.ok) throw new Error(t("Couldn't load the charts. Try again in a moment."));
     S.set = await r.json();
   } catch (e) {
-    $('lobby-msg').textContent = e.message || "Couldn't load the charts.";
+    $('lobby-msg').textContent = e.message || t("Couldn't load the charts.");
   }
   renderLobby();
   if (S.set && then) then();
@@ -554,8 +554,8 @@ async function openDay(date, then) {
 function renderLobby() {
   const set = S.set, late = S.date !== S.today, r = S.store.days[S.date];
   $('day-num').textContent = set ? pad3(set.n) : '';
-  $('day-of').textContent = set ? `of ${set.of}` : ' ';
-  $('day-title').textContent = late ? 'A day you missed' : "Today's three";
+  $('day-of').textContent = set ? t('of {n}', { n: set.of }) : ' ';
+  $('day-title').textContent = late ? t('A day you missed') : t("Today's three");
   $('day-date').textContent = prettyDay(S.date);
   const done = r?.rounds.length ?? 0;
   document.querySelectorAll('#deck .card').forEach((card, i) => {
@@ -566,14 +566,14 @@ function renderLobby() {
       st.textContent = stateOf(e);
     } else if (i === done && set) {
       card.classList.add('upnext');
-      st.textContent = 'Up next';
+      st.textContent = t('Up next');
     } else st.textContent = '';
   });
   thumbs();
   const play = $('play');
   play.disabled = !set;
-  play.textContent = !set ? 'Loading…' : r?.done ? 'See your result' : r?.pending ? `Continue chart ${done + 1} of 3` : done ? `Play chart ${done + 1} of 3` : late ? `Play day ${pad3(set.n)}` : "Play today's charts";
-  if (set) $('lobby-msg').textContent = late && !r?.done ? 'A day played late fills its square, but not your streak.' : '';
+  play.textContent = !set ? t('Loading…') : r?.done ? t('See your result') : r?.pending ? t('Continue chart {n} of 3', { n: done + 1 }) : done ? t('Play chart {n} of 3', { n: done + 1 }) : late ? t('Play day {n}', { n: pad3(set.n) }) : t("Play today's charts");
+  if (set) $('lobby-msg').textContent = late && !r?.done ? t('A day played late fills its square, but not your streak.') : '';
   setGhost($('lobby-ghost'), 'smug');
 
   const life = Store.lifetime(S.store), live = Store.liveDone(S.store), rating = Store.rating(S.store);
@@ -582,17 +582,17 @@ function renderLobby() {
   $('st-best').textContent = E.bestStreak(live);
   $('st-r').textContent = M.fmtR(life.r);
   $('st-rating').textContent = rating.r.toFixed(0);
-  $('rating-text').textContent = M.ratingText(rating);
+  $('rating-text').textContent = W.ratingText(rating);
   renderYear();
 }
 
 function renderYear() {
   const year = Number(S.today.slice(0, 4)), grid = $('grid');
-  $('year-title').textContent = `${year}, day by day`;
+  $('year-title').textContent = t('{year}, day by day', { year });
   let played = 0;
   const rows = [];
   for (let m = 0; m < 12; m++) {
-    const cells = [`<span class="mname">${MON[m]}</span>`];
+    const cells = [`<span class="mname">${I.month(m).replace('.', '')}</span>`];
     const days = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
     for (let d = 1; d <= 31; d++) {
       if (d > days) {
@@ -601,7 +601,7 @@ function renderYear() {
       }
       const date = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, r = S.store.days[date];
       const cls = ['d'];
-      let label = `${MON[m]} ${d}`;
+      let label = shortDay(date);
       if (date > S.today) cls.push('future');
       else if (date < S.today) cls.push('past');
       if (date === S.today) cls.push('today');
@@ -610,15 +610,15 @@ function renderYear() {
         const total = M.dayR(r.rounds);
         cls.push(rMark(total));
         if (!r.live) cls.push('late');
-        label += `: ${M.fmtR(total)}`;
-      } else if (date <= S.today) label += ': not played';
+        label = t('{day}: {r}', { day: label, r: M.fmtR(total) });
+      } else if (date <= S.today) label = t('{day}: not played', { day: label });
       if (date === S.sel) cls.push('sel');
       cells.push(`<button type="button" class="${cls.join(' ')}" data-date="${date}" aria-label="${label}"${date > S.today ? ' disabled' : ''}></button>`);
     }
     rows.push(`<div class="mrow">${cells.join('')}</div>`);
   }
   grid.innerHTML = rows.join('');
-  $('year-count').textContent = `${played} of ${E.daysInYear(year)} played`;
+  $('year-count').textContent = t('{n} of {of} played', { n: played, of: E.daysInYear(year) });
   const pick = $('pick');
   if (!S.sel) {
     pick.hidden = true;
@@ -631,10 +631,10 @@ function renderYear() {
     const b = document.createElement('b');
     b.textContent = M.fmtR(M.dayR(r.rounds));
     text.replaceChildren(`${shortDay(S.sel)} `, b);
-    $('pick-go').textContent = 'See this day';
+    $('pick-go').textContent = t('See this day');
   } else {
-    text.textContent = `${shortDay(S.sel)}, ${S.sel === S.today ? 'today' : 'not played yet'}`;
-    $('pick-go').textContent = S.sel === S.today ? "Play today's charts" : 'Play this day late';
+    text.textContent = S.sel === S.today ? t('{day}, today', { day: shortDay(S.sel) }) : t('{day}, not played yet', { day: shortDay(S.sel) });
+    $('pick-go').textContent = S.sel === S.today ? t("Play today's charts") : t('Play this day late');
   }
 }
 
@@ -694,10 +694,10 @@ function startRound(i, again = false) {
   lensSetup(round);
   inkChanged('select');
   moreSetup(round);
-  $('rtitle').textContent = S.lesson ? 'Learn to play' : again ? 'Practice' : `Chart ${i + 1} of 3`;
+  $('rtitle').textContent = S.lesson ? t('Learn to play') : again ? t('Practice') : t('Chart {n} of 3', { n: i + 1 });
   $('round').classList.toggle('lesson', !!S.lesson);
-  $('rtf').textContent = `${round.tf} candles`;
-  $('ghost-rule').innerHTML = `<b>${cap(M.ghostName(S.ghost))}</b> runs beside you. ${M.ghostRule(S.ghost, S.habits)}`;
+  $('rtf').textContent = I.tfCandles(round.tf);
+  $('ghost-rule').innerHTML = `${t('{ghost} runs beside you.', { ghost: `<b>${cap(W.ghostName(S.ghost))}</b>` })} ${W.ghostRule(S.ghost, S.habits)}`;
   setGhost($('ghost-face'), 'idle');
   pips();
   if (S.m.stage === 'reveal') return finishRound();
@@ -705,15 +705,15 @@ function startRound(i, again = false) {
   if (S.m.stage === 'choose' && !S.lesson) splash(i, round, again);   // the lesson's first card is its opening
 }
 
-const ROUNDS = ['The quick one', 'The middle one', 'The big one'];
+const ROUNDS = [t('The quick one'), t('The middle one'), t('The big one')];
 let splashTimer = 0;
 function splash(i, round, again) {
   const el = $('splash');
   clearTimeout(splashTimer);
   el.hidden = true;
   if (FX.calm()) return;
-  el.querySelector('b').textContent = again ? 'Same chart again' : ROUNDS[i];
-  el.querySelector('i').textContent = again ? 'Practice: not rated' : `Chart ${i + 1} of 3, ${round.tf} candles`;
+  el.querySelector('b').textContent = again ? t('Same chart again') : ROUNDS[i];
+  el.querySelector('i').textContent = again ? t('Practice: not rated') : t('Chart {n} of 3, {tf}', { n: i + 1, tf: I.tfCandles(round.tf) });
   void el.offsetWidth;
   el.hidden = false;
   splashTimer = setTimeout(() => (el.hidden = true), 1150);
@@ -754,8 +754,8 @@ function aim(side) {
   if (told < (narrow ? 5 : 3) && !S.lesson) {   // in the lesson its own cards say this
     S.store.hints = told + 1;
     keep();
-    bubble(narrow && told % 2 === 1 ? 'One tap on a reason goes in with it. Hold a reason down to name more than one, up to three.'
-      : 'Drag a line to change the plan, or the inside of the box to move all of it. Red is where you are wrong: it always costs 1R.', 5200);
+    bubble(narrow && told % 2 === 1 ? t('One tap on a reason goes in with it. Hold a reason down to name more than one, up to three.')
+      : t('Drag a line to change the plan, or the inside of the box to move all of it. Red is where you are wrong: it always costs 1R.'), 5200);
   }
 }
 function retarget() {   // a target nobody placed stays at its R when the stop moves
@@ -791,18 +791,18 @@ function nudgeStop(dir) {   // a quarter of a typical candle, away from the entr
 function planText() {
   const m = S.m;
   if (!m.aimed) return;
-  const e = m.planEntry, dist = Math.abs(e - m.stop) / m.typical(), t = m.target;
+  const e = m.planEntry, dist = Math.abs(e - m.stop) / m.typical(), at = m.target;
   $('v-entry').textContent = E.fmtPx(e);
-  $('n-entry').textContent = m.entryAt == null ? 'at the price now' : 'waits for the price';
+  $('n-entry').textContent = m.entryAt == null ? t('at the price now') : t('waits for the price');
   $('v-stop').textContent = E.fmtPx(m.stop);
   const n = $('n-stop'), off = dist < M.MIN_STOP || dist > M.MAX_STOP;
-  n.textContent = `${dist.toFixed(1)} candles${dist < M.MIN_STOP ? ': inside the noise' : dist > M.MAX_STOP ? ': too far to be wrong' : ' away'}`;
+  n.textContent = t(dist < M.MIN_STOP ? '{n} candles: inside the noise' : dist > M.MAX_STOP ? '{n} candles: too far to be wrong' : '{n} candles away', { n: dist.toFixed(1) });
   n.classList.toggle('warn', off);
-  $('v-target').textContent = t == null ? 'None' : E.fmtPx(t);
-  $('n-target').textContent = t == null ? 'out by hand' : `+${(Math.abs(t - e) / m.oneRAimed).toFixed(2)}R`;
+  $('v-target').textContent = at == null ? t('None') : E.fmtPx(at);
+  $('n-target').textContent = at == null ? t('out by hand') : `+${(Math.abs(at - e) / m.oneRAimed).toFixed(2)}R`;
   document.querySelectorAll('#rchips button').forEach((b) => {
     const r = b.dataset.r === 'none' ? null : Number(b.dataset.r);
-    b.classList.toggle('on', r == null ? t == null : t != null && S.targetR === r);
+    b.classList.toggle('on', r == null ? at == null : at != null && S.targetR === r);
   });
 }
 // The sentence before a trade, as the practice match has it: one tap on a reason goes in with it; with shift, or
@@ -813,37 +813,37 @@ function tapReason(why, only) {
   if (only) {
     if (has) S.said = S.said.filter((x) => x !== why);
     else if (S.said.length < 3) S.said = [...S.said, why];
-    else toast('Three reasons at most');
+    else toast(t('Three reasons at most'));
     return sentence();
   }
-  if (!has && S.said.length >= 3) return toast('Three reasons at most: Enter goes in with those');
+  if (!has && S.said.length >= 3) return toast(t('Three reasons at most: Enter goes in with those'));
   go(has ? S.said : [...S.said, why]);
 }
 function sentence() {
   const m = S.m, n = S.said.length;
   if (!m?.aimed) return;
-  const list = S.said.map((w, i) => (i === 0 ? ' because of ' : i === n - 1 ? ' and ' : ', ') + REASON[w]).join('');
-  $('ask').textContent = `${cap(m.aimed)}${n ? list : ' because…'}`;
+  const side = cap(t(m.aimed));
+  $('ask').textContent = n ? t('{side} because of {list}', { side, list: I.list(S.said.map((w) => t(REASON[w]))) }) : t('{side} because…', { side });
   $('ask').classList.toggle('said', n > 0);
   $('detail').textContent = n
-    ? 'One more tap goes in with these; hold a reason, or shift and click, to add or take one out. Three at most.'
-    : 'Drag your entry, stop and target first: that is the plan. One tap on a reason goes in with it; hold it to name more than one.';
+    ? t('One more tap goes in with these; hold a reason, or shift and click, to add or take one out. Three at most.')
+    : t('Drag your entry, stop and target first: that is the plan. One tap on a reason goes in with it; hold it to name more than one.');
   for (const b of document.querySelectorAll('#reasons button')) b.setAttribute('aria-pressed', String(S.said.includes(b.dataset.why)));
-  $('b-go').textContent = n ? 'Go in' : 'Go in, no reason';
+  $('b-go').textContent = n ? t('Go in') : t('Go in, no reason');
 }
 function go(why) {
   const m = S.m;
   if (!m.aimed) return;
-  if (!doAct('go', { side: m.aimed, entry: m.entryAt, stop: m.stop, target: m.target, why })) return toast('The stop has to be on the losing side of the entry');
+  if (!doAct('go', { side: m.aimed, entry: m.entryAt, stop: m.stop, target: m.target, why })) return toast(t('The stop has to be on the losing side of the entry'));
   FX.sfx.lock();
   FX.buzz(12);
-  if (m.waiting) toast(`Your order waits at ${E.fmtPx(m.waitingPx)}`);
+  if (m.waiting) toast(t('Your order waits at {px}', { px: E.fmtPx(m.waitingPx) }));
 }
 
 // ---- in the trade
 
 function moveStop(px) {
-  if (!doAct('stop', px)) toast('The stop stays on the losing side of the price');
+  if (!doAct('stop', px)) toast(t('The stop stays on the losing side of the price'));
   else FX.sfx.snap();
 }
 function getOut() {
@@ -888,14 +888,14 @@ function frame(now) {
   const was = { in: m.in, waiting: m.waiting, tries: m.tries.length };
   const n = m.tick(dt, S.store.speed ?? 0);
   if (!n) return;
-  const bar = m.d.bars[m.at - 1], t = m.tries[m.tries.length - 1];
+  const bar = m.d.bars[m.at - 1], last = m.tries[m.tries.length - 1];
   if (was.waiting && m.in) {
     FX.sfx.lock();
-    toast(`In at ${E.fmtPx(m.entry)}`);
+    toast(t('In at {px}', { px: E.fmtPx(m.entry) }));
   } else if (m.in) FX.sfx.tick(bar[3] >= bar[0]);
   const closed = !m.in && (was.in || m.tries.length > was.tries);   // by the stop, the target, or time
   if (closed) {
-    flash(t.allR, t.out === 'target');
+    flash(last.allR, last.out === 'target');
     S.breath = now + BREATH_MS;
   }
   if (m.stage === 'paused') {
@@ -920,7 +920,7 @@ function render() {
     $('bubble').hidden = true;
   }
   if (v === 'result') return;
-  const p = M.prompt(m), side = m.aimed ?? m.side;
+  const p = W.prompt(m), side = m.aimed ?? m.side;
   $('ask').textContent = p.title;
   $('ask').className = `ask ${v === 'aim' || m.in || m.waiting ? side : ''}`;   // (the sentence puts its own mark back on)
   $('detail').textContent = p.detail;
@@ -929,7 +929,7 @@ function render() {
     $('acts-trade').hidden = !m.in;
     $('acts-wait').hidden = !m.waiting;
     $('acts-out').hidden = m.in || m.waiting;
-    $('b-pause').textContent = m.stage === 'paused' ? 'Hold' : 'Pause';
+    $('b-pause').textContent = m.stage === 'paused' ? t('Hold') : t('Pause');
     $('b-pause').classList.toggle('gold', m.stage === 'paused');
     $('b-try-long').disabled = $('b-try-short').disabled = !m.canAim();
     $('stage').classList.toggle('asking', m.stage === 'paused');
@@ -938,12 +938,12 @@ function render() {
   moreDraw();
   coachTick();
 }
-const raceWords = (you, ghost) => `<span>You <b class="${rMark(you)}">${M.fmtR(you)}</b></span><span>Ghost <b>${M.fmtR(ghost)}</b></span>`;
+const raceWords = (you, ghost) => `<span>${t('You')} <b class="${rMark(you)}">${M.fmtR(you)}</b></span><span>${t('Ghost')} <b>${M.fmtR(ghost)}</b></span>`;
 function hud() {
   const m = S.m, has = m.tries.length > 0, r = has ? m.markR(m.lastPx) : 0, live = $('live');
   live.textContent = has ? M.fmtR(r) : '0.00R';   // an order that waits has made nothing yet: the title says it waits
   live.className = `live ${!has ? 'idle' : r > 0.0049 ? 'up' : r < -0.0049 ? 'down' : ''}`;
-  $('count').textContent = `${m.played} of ${m.total} candles`;
+  $('count').textContent = t('{n} of {of} candles', { n: m.played, of: m.total });
   $('progress').hidden = m.played === 0;
   $('progress').firstElementChild.style.width = `${(m.played / m.total) * 100}%`;
   const race = $('race');
@@ -954,7 +954,7 @@ function hud() {
 
 // ---- the reveal
 
-const STAMP = { stop: 'Stopped out', target: 'Target hit', time: "Time's up", trend_break: 'Out: trend broke', comfort: 'Out by hand', skipped: 'Out by hand' };
+const STAMP = { stop: t('Stopped out'), target: t('Target hit'), time: t("Time's up"), trend_break: t('Out: trend broke'), comfort: t('Out by hand'), skipped: t('Out by hand') };
 function finishRound() {
   const m = S.m, o = m.result, round = S.set.rounds[S.i], r = rec();
   if (!o || S.view === 'result') return;
@@ -982,7 +982,7 @@ function finishRound() {
   $('race').innerHTML = raceWords(o.youR, o.ghostR);
 
   const mark = M.markOf(e), stamp = $('stamp'), big = $('res-r');
-  stamp.textContent = o.unfilled ? 'Not filled' : o.passed ? 'Stayed out' : o.out === 'stop' && o.firstR > 0 ? 'Stop kept it' : STAMP[o.out] ?? 'Out';
+  stamp.textContent = o.unfilled ? t('Not filled') : o.passed ? t('Stayed out') : o.out === 'stop' && o.firstR > 0 ? t('Stop kept it') : STAMP[o.out] ?? t('Out');
   stamp.className = `stamp ${mark}`;
   big.className = `bigr ${mark}`;
   if (o.passed) big.textContent = '0R';
@@ -990,30 +990,30 @@ function finishRound() {
 
   const ghost = o.passed ? 'idle' : o.youR > o.ghostR + 0.0049 ? 'sad' : o.youR < o.ghostR - 0.0049 ? 'smug' : 'idle';
   setGhost($('res-ghost'), ghost);
-  $('res-race').textContent = `${M.race(m)}.`;
-  $('res-mattered').textContent = M.mattered(m);
-  const lines = [M.well(m), ...M.reasonLines(M.reasonSaid(m), o.youR), M.after(m), M.wonAnyway(m)].filter(Boolean);
+  $('res-race').textContent = `${W.race(m)}.`;
+  $('res-mattered').textContent = W.mattered(m);
+  const lines = [W.well(m), ...W.reasonLines(M.reasonSaid(m), o.youR), W.after(m), W.wonAnyway(m)].filter(Boolean);
   $('res-lines').innerHTML = lines.map((x) => `<li>${x}</li>`).join('');
   const rl = $('res-rating');
-  rl.textContent = S.lesson ? 'Practice: this chart is not rated.' : S.again ? 'Practice: the same chart again is not rated.' : M.ratingLine(m, S.before, now);
+  rl.textContent = S.lesson ? t('Practice: this chart is not rated.') : S.again ? t('Practice: the same chart again is not rated.') : W.ratingLine(m, S.before, now);
   rl.className = `ratingl ${S.again ? '' : now.r > S.before.r + 0.5 ? 'up' : now.r < S.before.r - 0.5 ? 'down' : ''}`;
 
-  const t = round.truth;
-  $('rv-tf').textContent = `${round.tf} candles`;
+  const tr = round.truth;
+  $('rv-tf').textContent = I.tfCandles(round.tf);
   $('rv-when').textContent = '';
-  FX.scramble($('rv-name'), nameOf(t), 850).then(() => {
-    $('rv-when').textContent = prettyRange(t.from, t.to);
+  FX.scramble($('rv-name'), nameOf(tr), 850).then(() => {
+    $('rv-when').textContent = prettyRange(tr.from, tr.to);
   });
   FX.sfx.reveal();
-  const twist = [t.flip ? 'Plot twist: you saw it upside down.' : '', t.kind === 'tradfi' ? 'TradFi: the weekend is not drawn.' : '', t.note ? `This was during ${t.note}.` : ''].filter(Boolean).join(' ');
+  const twist = [tr.flip ? t('Plot twist: you saw it upside down.') : '', tr.kind === 'tradfi' ? t('TradFi: the weekend is not drawn.') : '', tr.note ? t('This was during {note}.', { note: t(tr.note) }) : ''].filter(Boolean).join(' ');
   $('rv-twist').hidden = !twist;
   $('rv-twist').textContent = twist;
   // The numbers behind More, which the round only gave in general words, and what the funding would have done.
-  const facts = [...(t.facts ?? []), More.fundingTold(t.due, m.marks, round.hist)].filter(Boolean);
+  const facts = [...(tr.facts ?? []).map(I.fact), More.fundingTold(tr.due, m.marks, round.hist)].filter(Boolean);
   $('res-facts').hidden = !facts.length;
   $('res-facts').replaceChildren(...facts.map((x) => Object.assign(document.createElement('li'), { textContent: x })));
   moreDraw();
-  $('b-next').textContent = S.lesson ? 'Play today\u2019s charts' : S.i < 2 ? 'Next chart' : 'See your day';
+  $('b-next').textContent = S.lesson ? t('Play today\u2019s charts') : S.i < 2 ? t('Next chart') : t('See your day');
   $('p-result').scrollTop = 0;
   coachTick();
 }
@@ -1064,7 +1064,7 @@ function stackToggle() {
   keep();
   stackDraw();
   keepOut();
-  if (S.store.stack) bubble('A longer timeframe is under the chart. Its buttons change which one.', 3600);
+  if (S.store.stack) bubble(t('A longer timeframe is under the chart. Its buttons change which one.'), 3600);
 }
 
 // ---- learn to play (learn.mjs): a practice chart, never rated, with a card for each piece as it comes up
@@ -1076,7 +1076,7 @@ async function startLesson() {
     if (!r.ok) throw new Error('none');
     set = await r.json();
   } catch {
-    return toast('Couldn\u2019t load the practice chart. Try again in a moment.');
+    return toast(t('Couldn\u2019t load the practice chart. Try again in a moment.'));
   }
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   persist();
@@ -1107,9 +1107,9 @@ function coachTick() {
   const step = Learn.next(coach.seen, c);
   if (!step) return;
   coach.step = step;
-  $('coach-h').textContent = step.title;
-  $('coach-p').textContent = step.text;
-  $('coach-next').textContent = Learn.more(coach.seen, c, step) ? 'Next' : step.go ?? 'Got it';
+  $('coach-h').textContent = t(step.title);
+  $('coach-p').textContent = t(step.text);
+  $('coach-next').textContent = t(Learn.more(coach.seen, c, step) ? 'Next' : step.go ?? 'Got it');
   $('coach').hidden = false;
   coachPlace(true);
   $('coach-next').focus({ preventScroll: true });
@@ -1207,9 +1207,9 @@ function lensDraw() {
     el.replaceChildren(...all.map((id) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = id;
+      b.textContent = I.tfShort(id);
       b.setAttribute('aria-pressed', String(id === now));
-      b.title = id === all[0] ? 'The round is played in these candles, whatever is shown' : 'Joined from the candles so far: the last one is still forming';
+      b.title = id === all[0] ? t('The round is played in these candles, whatever is shown') : t('Joined from the candles so far: the last one is still forming');
       b.addEventListener('click', () => (FX.sfx.tap(), pick(id)));
       return b;
     }));
@@ -1237,9 +1237,9 @@ function keepOut() {
 // ---- drawing on the chart
 
 const INK_HINT = {
-  level: 'Level: tap the chart where it goes.',
-  trend: 'Trend line: drag from one end to the other, or tap both.',
-  box: 'Box: drag across it, or tap two corners.',
+  level: t('Level: tap the chart where it goes.'),
+  trend: t('Trend line: drag from one end to the other, or tap both.'),
+  box: t('Box: drag across it, or tap two corners.'),
 };
 const packInk = (list) => list.map((d) => [M.LINE_KINDS.indexOf(d.kind), d.t1, d.t2, d.p1, d.p2]);
 let inkTold = false;
@@ -1258,13 +1258,13 @@ function inkChanged(why) {
   $('ink-toggle').setAttribute('aria-expanded', String($('tools').classList.contains('open')));
   $('ink-toggle').classList.toggle('on', !!chart.tool);
   keepOut();
-  if (why === 'full') return bubble(`The chart holds ${M.MOST_LINES} drawings. Take one off first.`);
+  if (why === 'full') return bubble(t('The chart holds {n} drawings. Take one off first.', { n: M.MOST_LINES }));
   if (why === 'tool') return chart.tool ? bubble(INK_HINT[chart.tool], 2800) : ($('bubble').hidden = true);
   if (why === 'drag' || why === 'select') return;
   sendLines();
   if (why === 'add' && !inkTold && S.m && S.m.stage !== 'reveal') {
     inkTold = true;
-    bubble('In a trade the round slows near what you draw, and stops to ask when the price gets there.', 4600);
+    bubble(t('In a trade the round slows near what you draw, and stops to ask when the price gets there.'), 4600);
   }
 }
 // The round takes them as they are now, and the record of the round says so: a half-played round comes back the same.
@@ -1372,7 +1372,7 @@ function showSummary(fresh = false) {
   $('sum-n').textContent = pad3(set.n);
   $('sum-squares').innerHTML = d.rounds.map((e) => {
     const m = M.markOf(e);
-    return `<i class="${m}">${m === 'win' ? 'W' : m === 'loss' ? 'L' : m === 'flat' ? '=' : '–'}</i>`;
+    return `<i class="${m}">${m === 'win' ? t('W') : m === 'loss' ? t('L') : m === 'flat' ? '=' : '–'}</i>`;
   }).join('');
   const total = $('sum-total');
   total.className = `total ${mark}`;
@@ -1382,20 +1382,20 @@ function showSummary(fresh = false) {
   const to = $('sum-to');
   to.textContent = d.to.r.toFixed(0);
   to.className = moved > 0 ? 'up' : moved < 0 ? 'down' : '';
-  $('sum-delta').textContent = moved ? `${moved > 0 ? '+' : '−'}${Math.abs(moved)}` : 'no change';
-  $('sum-rating-text').textContent = M.ratingText(d.to);
+  $('sum-delta').textContent = moved ? `${moved > 0 ? '+' : '−'}${Math.abs(moved)}` : t('no change');
+  $('sum-rating-text').textContent = W.ratingText(d.to);
   setGhost($('sum-ghost'), moved > 0 ? 'sad' : moved < 0 ? 'smug' : 'idle');
-  $('sum-streak').textContent = !d.live ? 'Played late: it fills the square, not the streak.' : d.streak > 1 ? `${d.streak} days in a row` : 'Day one of a streak';
+  $('sum-streak').textContent = !d.live ? t('Played late: it fills the square, not the streak.') : d.streak > 1 ? t('{n} days in a row', { n: d.streak }) : t('Day one of a streak');
   $('sum-msg').textContent = '';
-  $('sum-lines').innerHTML = d.rounds.map((e, i) => `<li class="${e.faults?.length ? 'watch' : ''}">${M.roundLine(e, i)}</li>`).join('');
-  const f = M.focus(Store.entries(S.store));
-  $('sum-focus').innerHTML = `<b>Take one thing along</b>${cap(f.text)}.${f.why ? `<span>${f.why}</span>` : ''}`;
+  $('sum-lines').innerHTML = d.rounds.map((e, i) => `<li class="${e.faults?.length ? 'watch' : ''}">${W.roundLine(e, i)}</li>`).join('');
+  const f = W.focus(Store.entries(S.store));
+  $('sum-focus').innerHTML = `<b>${t('Take one thing along')}</b>${cap(f.text)}.${f.why ? `<span>${f.why}</span>` : ''}`;
   $('recap').innerHTML = set.rounds.map((round, i) => {
     const e = d.rounds[i], tr = round.truth, m = M.markOf(e);
-    const facts = [`${round.tf} candles`, tr.kind === 'tradfi' ? 'TradFi' : '', prettyRange(tr.from, tr.to), tr.flip ? 'shown upside down' : '', tr.note ?? ''].filter(Boolean);
+    const facts = [I.tfCandles(round.tf), tr.kind === 'tradfi' ? 'TradFi' : '', prettyRange(tr.from, tr.to), tr.flip ? t('shown upside down') : '', tr.note ? t(tr.note) : ''].filter(Boolean);
     return `<li><canvas data-spark="${i}"></canvas><div class="what"><b>${nameOf(tr)}</b>
 <span>${facts.map((x) => `<i>${x}</i>`).join('')}</span></div>
-<div class="r ${m}">${stateOf(e)}<small>${M.traded(e) ? `Ghost ${M.fmtR(e.ghostR)}` : ''}</small></div></li>`;
+<div class="r ${m}">${stateOf(e)}<small>${M.traded(e) ? t('Ghost {r}', { r: M.fmtR(e.ghostR) }) : ''}</small></div></li>`;
   }).join('');
   document.querySelectorAll('[data-spark]').forEach((cv) => spark(cv, set.rounds[cv.dataset.spark], d.rounds[cv.dataset.spark]));
   if (fresh && moved > 0) setTimeout(() => FX.confetti(innerWidth / 2, innerHeight * 0.35, { count: 160 }), 500);
@@ -1405,7 +1405,7 @@ function showSummary(fresh = false) {
   const tick = () => {
     const now = new Date(), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((end - now) / 1000));
     const hh = String(Math.floor(s / 3600)).padStart(2, '0'), mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
-    $('sum-next').innerHTML = S.date === S.today ? `Next 3 charts in <b>${hh}:${mm}:${ss}</b>` : "That was a late one. Today's three are waiting.";
+    $('sum-next').innerHTML = S.date === S.today ? t('Next 3 charts in {time}', { time: `<b>${hh}:${mm}:${ss}</b>` }) : t("That was a late one. Today's three are waiting.");
     if (E.localDate() !== S.today) location.reload();
   };
   tick();
@@ -1413,11 +1413,11 @@ function showSummary(fresh = false) {
 }
 
 async function share() {
-  const text = M.shareText(dayOf());
+  const text = W.shareText(dayOf());
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text });
     await navigator.clipboard.writeText(text);
-    toast('Copied. Go post it.');
+    toast(t('Copied. Go post it.'));
   } catch (e) {
     if (e?.name !== 'AbortError') $('sum-msg').textContent = text;
   }
@@ -1427,7 +1427,7 @@ async function saveCard() {
   cv.toBlob(async (blob) => {
     const file = new File([blob], `7tics-daily-${pad3(d.n)}.png`, { type: 'image/png' });
     try {
-      if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) return await navigator.share({ files: [file], text: M.shareText(d) });
+      if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) return await navigator.share({ files: [file], text: W.shareText(d) });
     } catch (e) {
       if (e?.name === 'AbortError') return;
     }
@@ -1452,7 +1452,7 @@ function wire() {
       if (e && S.set) spark(cv, S.set.rounds[cv.dataset.spark], e);
     });
     thumbs();
-    $('skin').title = `Change the colours (now: ${to})`;
+    $('skin').title = t('Change the colours (now: {skin})', { skin: to });
     FX.sfx.tap();
   });
   $('grid').addEventListener('click', (e) => {
@@ -1611,6 +1611,8 @@ function wire() {
 }
 
 function boot() {
+  I.applyPage();
+  I.wireSwitch($('lang'));
   wire();
   initAccount();
   requestAnimationFrame(frame);

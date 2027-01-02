@@ -2,10 +2,11 @@
 // in the page's own faces and colours: the gold day badge, the three squares, and the day's R as the one big thing.
 import { fmtR, markOf, ratingMove } from './match.mjs';
 import { alpha, palette } from './theme.mjs';
+import { t } from './i18n.mjs';
 
 const DISP = '"Anybody", "Instrument Sans", system-ui, sans-serif';
 const BODY = '"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
-const SIGN = { win: 'W', loss: 'L', flat: '=', skip: '–' };
+const SIGN = { win: t('W'), loss: t('L'), flat: '=', skip: '–' };
 
 // `rounds`: the day's three finished rounds; `from`, `to`: the rating before the first and after the last.
 export async function shareCard({ n, rounds, total, streak, from, to }) {
@@ -63,7 +64,7 @@ export async function shareCard({ n, rounds, total, streak, from, to }) {
   g.fillStyle = P.onHot;
   g.textAlign = 'center';
   g.font = `700 36px ${DISP}`;
-  g.fillText('Day', 0, -52);
+  g.fillText(t('Day'), 0, -52);
   g.font = `900 expanded 96px ${DISP}`;
   g.fillText(String(n).padStart(3, '0'), 0, 42);
   g.restore();
@@ -96,20 +97,20 @@ export async function shareCard({ n, rounds, total, streak, from, to }) {
 
   g.fillStyle = P.text;
   g.font = `800 56px ${DISP}`;
-  g.fillText(`Rating ${ratingMove(from, to)}`, M, 1050);
+  g.fillText(t('Rating {move}', { move: ratingMove(from, to) }), M, 1050);
   if (streak > 1) {
     g.fillStyle = P.hotT;
     g.font = `800 44px ${DISP}`;
-    g.fillText(`${streak} days in a row`, M, 1114);
+    g.fillText(t('{n} days in a row', { n: streak }), M, 1114);
   }
 
   g.fillStyle = alpha(P.text, 0.16);
   g.fillRect(M, 1160, W - 2 * M, 2);
   g.fillStyle = alpha(P.text, 0.7);
   g.font = `500 38px ${BODY}`;
-  g.fillText('3 charts a day. No ticker, no date.', M, 1222);
+  g.fillText(t('3 charts a day. No ticker, no date.'), M, 1222);
   g.fillStyle = P.hotT;
   g.font = `800 44px ${DISP}`;
-  g.fillText('7tics.com/play', M, 1282);
+  g.fillText(t('7tics.com/play'), M, 1282);
   return c;
 }

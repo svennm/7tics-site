@@ -2,11 +2,12 @@ import 'dotenv/config';
 import express from 'express';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 
 import { addDays, dayOfYear, daysInYear, isDate } from './public/assets/play/engine.mjs';
 import { accountRoutes } from './lib/account-api.mjs';
+import { frenchPage } from './lib/play-fr.mjs';
 import { storeFromEnv } from './lib/account-store.mjs';
 import { mailerFromEnv } from './lib/mailer.mjs';
 
@@ -109,6 +110,23 @@ app.get('/api/daily/:date', (req, res) => {
 // one; without it the site keeps no accounts, the page does not offer them, and everyone plays as a guest.
 export const accounts = await storeFromEnv();
 app.use('/api/account', accountRoutes({ store: accounts, mailer: mailerFromEnv(), site: process.env.SITE_URL }));
+
+// The daily in French: the same page and the same game as /play, with a French head for whatever reads only that.
+const PLAY_PAGE = join(PUBLIC_DIR, 'play.html');
+let jouer = null;
+app.get('/jouer', (req, res, next) => {
+  try {
+    const at = statSync(PLAY_PAGE).mtimeMs;
+    if (jouer?.at !== at) {
+      const made = frenchPage(readFileSync(PLAY_PAGE, 'utf8'));
+      if (made.missed.length) console.error('[7tics] /jouer: not found in play.html, so left in English:', made.missed);
+      jouer = { at, html: made.html };
+    }
+    res.type('html').send(jouer.html);
+  } catch (e) {
+    next(e);
+  }
+});
 
 app.use(express.static(PUBLIC_DIR, {
   extensions: ['html'],

@@ -214,7 +214,7 @@ export const logOut = async (opts) => post('/logout', {}, opts);
 export const changePassword = async (password, next, opts) => post('/password', { password, next }, opts);
 export const changeEmail = async (password, email, opts) => (await post('/email', { password, email }, opts)).user;
 // Asks for a reset link by mail. The answer is the same whether or not the email has an account.
-export const forgot = async (email, opts) => post('/forgot', { email }, opts);
+export const forgot = async (email, opts, lang) => post('/forgot', lang ? { email, lang } : { email }, opts);   // lang: the page's, for the mail
 // Whose password a reset link is for ({ name }), while the link still works.
 export const resetCheck = async (token, opts) => post('/reset/check', { token }, opts);
 // Sets the new password and logs this browser in.

@@ -119,6 +119,12 @@ h1, h2, h3, .brand, .btn3d, .daybadge, .deck b, .deck .state, .ratingcard b, .ra
 .textbtn { min-height: 44px; max-width: 170px; padding: 0 12px; border: 0; border-radius: var(--r-m); background: transparent; font-size: var(--d-s); color: var(--text);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .textbtn.gold { color: var(--hot-t); }
+/* the other language: its two letters, and the page to go to */
+.lang { display: inline-grid; place-items: center; min-width: 44px; height: 44px; flex: none; border-radius: var(--r-m); font-family: var(--disp); font-weight: 800; font-stretch: 108%;
+  font-size: var(--t-m); letter-spacing: 0.04em; text-decoration: none; color: var(--dim); transition: background 0.15s, color 0.15s; }
+.lang:active { background: var(--wash2); }
+/* A French page is written in English until its script has put the words in: it is shown then, not before. */
+html.i18n-wait body { visibility: hidden; }
 
 #app { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left)) 48px; }
 .view { animation: viewin 0.28s var(--ease) both; }
@@ -294,7 +300,11 @@ body.in-round #app { padding-bottom: 0; }
 .race b.win { color: var(--up-t); } .race b.loss { color: var(--down-t); } .race b.flat { color: var(--text); }
 .lock { position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: var(--t-m); color: var(--dim); white-space: nowrap; }
 .lock svg.ic { width: 18px; height: 18px; flex: none; }
-.lock u { text-decoration-thickness: 1.5px; text-underline-offset: 3px; color: var(--text); font-weight: 700; }
+/* The words of the lock give way before the bar grows past the screen: cut short when the line is full, and left to
+   the icon and the question while a trade is on, when the race needs the room. They are still read out. */
+.lock #lock-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rbar:has(.race:not([hidden])) .lock #lock-text { position: absolute; left: 0; top: 0; width: 1px; height: 1px; clip-path: inset(50%); }
+.lock u { flex: none; text-decoration-thickness: 1.5px; text-underline-offset: 3px; color: var(--text); font-weight: 700; }
 
 .stage { position: relative; min-height: 0; border-radius: var(--r-l); overflow: hidden; background: var(--bg2); box-shadow: inset 0 0 0 1px var(--line); }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
@@ -362,7 +372,7 @@ body.in-round #app { padding-bottom: 0; }
 .stackt[aria-pressed='true'] { color: var(--hot-t); }
 
 /* what was known beside the chart: the market's hours in the bar, the rest under More */
-.rmarket { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-m); color: var(--dim); }
+.rmarket { flex: 0 40 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-m); color: var(--dim); }
 .rmarket::before { content: '·'; margin-right: 10px; color: var(--faint); }
 .rmarket[hidden] { display: none; }
 .morebtn { position: relative; flex: none; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--wash); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--t-m); font-weight: 700; color: var(--text); }
@@ -512,6 +522,7 @@ body.in-round #app { padding-bottom: 0; }
 .recap .r { font-size: var(--d-m); text-align: right; }
 .recap .r small { display: block; font-family: var(--body); font-weight: 500; font-stretch: 100%; letter-spacing: 0; font-size: var(--t-s); color: var(--dim); }
 .recap .r.win { color: var(--up-t); } .recap .r.loss { color: var(--down-t); }
+.recap .r.skip { font-size: var(--d-s); }   /* a word ("Passed", "Not filled"), not a number */
 .next { text-align: center; font-size: var(--t-m); color: var(--dim); }
 .next b { color: var(--text); font-size: var(--d-m); }
 
@@ -579,7 +590,8 @@ body.in-round #app { padding-bottom: 0; }
 
 /* ---- a pointer that hovers ---- */
 @media (hover: hover) {
-  .icon:hover, .textbtn:hover { background: var(--wash); }
+  .icon:hover, .textbtn:hover, .lang:hover { background: var(--wash); }
+  .lang:hover { color: var(--text); }
   .btn3d:hover { filter: brightness(1.08); }
   .step:hover, .chips button:not(.on):hover, .speed button:not([aria-pressed='true']):hover, .lens button:not([aria-pressed='true']):hover, .ink button:not([aria-pressed='true']):not(:disabled):hover, .relook:hover, .acct .tabs button:not([aria-selected='true']):hover { background: var(--wash); }
   .grid .d:not(.future):hover { transform: scale(1.25); }
@@ -606,17 +618,25 @@ body.in-round #app { padding-bottom: 0; }
 /* the headline beside the badge, one short line each */
 @media (max-width: 700px) {
   .pitch h1 { font-size: min(8.2vw, 44px); }
+  html[lang='fr'] .pitch h1 { font-size: min(6.9vw, 40px); }
   .pitch h1 .ph { display: inline; }
 }
 @media (max-width: 560px) {
   :root { --t-l: 16px; --d-m: 17px; --d-l: 22px; }
   .top { gap: 2px; }
   .top .daily { display: none; }
-  .textbtn { max-width: 120px; }
+  /* the bar holds the name, the other language, the account and three buttons: each gives a little */
+  .top .textbtn { max-width: 120px; padding: 0 8px; }
+  .top .lang { min-width: 36px; }
+  /* French for "Sign up" and "Log in" is half as long again: on a phone the bar says "Compte", and the whole is read out */
+  html[lang='fr'] #top-acct[data-brief] { font-size: 0; }
+  html[lang='fr'] #top-acct[data-brief]::after { content: attr(data-brief); font-size: var(--d-s); }
   .lobby { gap: 40px; padding-top: 16px; }
   /* the badge beside the headline, one short line each; the sentence and the button below, across the whole width */
   .pitch { display: contents; }
   .pitch h1 { font-size: min(8.2vw, 34px); font-stretch: 100%; letter-spacing: -0.03em; line-height: 0.98; }
+  /* "3 graphiques." is the longest line and stays one: as wide as the room beside the badge, which grows with the screen */
+  html[lang='fr'] .pitch h1 { font-size: min(calc((100vw - 182px) / 7.8), 30px); }
   .pitch .sub, .go { grid-column: 1 / -1; }
   .pitch .sub { margin-top: 24px; }
   .go .btn3d { width: 100%; }
@@ -666,9 +686,32 @@ body.in-round #app { padding-bottom: 0; }
   .faceoff { gap: 12px; } .faceoff div { min-width: 84px; }
   .rowhead { flex-wrap: wrap; gap: 2px 16px; }
 }
+/* the narrowest phones: the bar's buttons move closer, so that the account's word is whole */
+/* A day's three charts on a phone: the name beside the result, and what the chart was on a line of its own below,
+   across the whole card, whatever the length of the words. */
+@media (max-width: 560px) {
+  .recap li { gap: 6px 12px; }
+  .recap .what { display: contents; }
+  .recap canvas { grid-column: 1; grid-row: 1; }
+  .recap .what b { grid-column: 2; grid-row: 1; min-width: 0; }
+  .recap .r { grid-column: 3; grid-row: 1; }
+  .recap .what span { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 380px) {
+  .top { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .top .icon { width: 40px; }
+  .top .lang { min-width: 32px; }
+  .top .textbtn { padding: 0 6px; }
+}
 @media (max-width: 350px) {
+  :root { --d-l: 20px; }
+  .top .icon { width: 36px; }
+  .top .lang { min-width: 28px; }
+  .top .textbtn { padding: 0 4px; }
+  .top .textbtn, html[lang='fr'] #top-acct[data-brief]::after { font-size: 13px; }
   .daybadge { width: 96px; }
   .pitch h1 { font-size: 24px; }
+  html[lang='fr'] .pitch h1 { font-size: 21px; }
   .deck .card { grid-template-columns: 72px minmax(0, 1fr) auto; }
 }
 @media (max-height: 700px) {

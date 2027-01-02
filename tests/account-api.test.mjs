@@ -396,6 +396,30 @@ test('a forgotten password is reset through a link mailed to the account, once, 
   }
 });
 
+test('the mail is in the language of the page the reset was asked on, and its link goes to that page', async () => {
+  const mailer = memoryMailer();
+  const s = await site({ mailer, site: 'https://7tics.example/' });
+  try {
+    const b = s.browser();
+    await join('Sam', 'a good password', b.opts);
+    await A.forgot('sam@mail.example', b.opts, 'fr');
+    await A.forgot('sam@mail.example', b.opts, 'en');
+    await b.ask('POST', '/forgot', { email: 'sam@mail.example', lang: 'https://evil.example/' });
+    const [fr, en, other] = mailer.sent;
+    assert.equal(fr.subject, 'Réinitialisez votre mot de passe 7tics');
+    assert.match(fr.text, /^Bonjour Sam,\n/);
+    assert.match(fr.text, /\nhttps:\/\/7tics\.example\/jouer#reset=[\w-]{43}\n/, 'the French page');
+    assert.ok(fr.html.includes(`href="https://7tics.example/jouer#reset=${linkOf(fr)}"`));
+    assert.equal(en.subject, 'Reset your 7tics password');
+    assert.match(en.text, /\nhttps:\/\/7tics\.example\/play#reset=[\w-]{43}\n/);
+    assert.equal(other.subject, en.subject, 'anything else asked for is English');
+    assert.ok(!other.text.includes('evil') && !other.html.includes('evil'), 'and is not put in the mail');
+    assert.deepEqual(await A.resetCheck(linkOf(fr), b.opts), { name: 'Sam' }, 'the link from the French mail works as any other');
+  } finally {
+    await s.close();
+  }
+});
+
 test('a link mailed before the password or the email was changed opens nothing', async () => {
   const mailer = memoryMailer();
   const s = await site({ mailer });
