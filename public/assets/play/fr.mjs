@@ -56,7 +56,7 @@ const WORDS = {
   'Play chart {n} of 3': 'Jouer le graphique {n} sur 3',
   'Play day {n}': 'Jouer le jour {n}',
   "Play today's charts": 'Jouer les graphiques du jour',
-  'Play today’s charts': 'Jouer les graphiques du jour',
+  'Play today’s charts': 'Jouer aujourd’hui',   // the button that ends the lesson: half the width of a phone
   'A day played late fills its square, but not your streak.': 'Un jour joué en retard remplit sa case, mais pas votre série.',
   "That day hasn't started yet.": 'Ce jour n’a pas encore commencé.',
   "Couldn't load the charts. Try again in a moment.": 'Impossible de charger les graphiques. Réessayez dans un instant.',
@@ -460,8 +460,9 @@ const WORDS = {
 
   // ---- how it works (the sheet)
   'New to trading?': 'Vous débutez en trading ?',
-  'Learn to play on a practice chart': 'Apprenez à jouer sur un graphique d’entraînement',
-  ': every piece is explained as it comes up, and nothing is rated.': ' : chaque élément est expliqué quand il apparaît, et rien n’est classé.',
+  // the link is kept short: a button's words do not break across lines with the sentence around it
+  'Learn to play on a practice chart': 'Apprenez à jouer',
+  ': every piece is explained as it comes up, and nothing is rated.': ' sur un graphique d’entraînement : chaque élément est expliqué quand il apparaît, et rien n’est classé.',
   'Three charts a day.': 'Trois graphiques par jour.',
   'Real candles from real markets: Bitcoin, Ethereum, HYPE and other liquid crypto, and TradFi such as gold, oil, the Nasdaq and big stocks. The name, the date and the price are disguised, and some charts are shown upside down.':
     'De vraies bougies de vrais marchés : Bitcoin, Ethereum, HYPE et d’autres cryptos liquides, et de la TradFi comme l’or, le pétrole, le Nasdaq et de grandes actions. Le nom, la date et le prix sont masqués, et certains graphiques sont montrés à l’envers.',

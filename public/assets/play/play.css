@@ -240,7 +240,7 @@ html.i18n-wait body { visibility: hidden; }
 .acctline .who i { font-style: normal; color: var(--up-t); }
 .acctline .who i.wait { color: var(--hot-t); }
 .acctline .btns { display: inline-flex; gap: 4px; margin: 0 -12px -8px 0; }
-.linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--hot-t); text-decoration: underline; text-underline-offset: 3px; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--hot-t); text-decoration: underline; text-underline-offset: 3px; text-align: inherit; }
 .keepit { text-align: center; font-size: var(--t-m); color: var(--dim); }
 
 /* the year */
