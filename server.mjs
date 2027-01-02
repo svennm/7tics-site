@@ -81,6 +81,17 @@ export function dailyFolder(year, dir = DAILY_DIR) {
   return at === undefined ? null : join(dir, String(at));
 }
 
+// The chart "Learn to play" is practised on: one round of this year's folder that no day of the year is played on.
+app.get('/api/daily/lesson', (req, res) => {
+  const folder = dailyFolder(new Date(Date.now() + AHEAD_MS).getUTCFullYear());
+  if (!folder) return res.status(404).json({ error: 'no sets' });
+  readFile(join(folder, 'lesson.json'), 'utf8').then((text) => {
+    const set = JSON.parse(text);
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.json({ v: set.v, lesson: true, rounds: set.rounds });
+  }, () => res.status(404).json({ error: 'no lesson' }));
+});
+
 app.get('/api/daily/:date', (req, res) => {
   const date = req.params.date;
   const why = dailyGate(date);

@@ -375,5 +375,16 @@
     "fast/flat": 100,
     "fast/up": 122
   },
-  "flips": 562
+  "flips": 562,
+  "background": {
+    "funding": "https://data.binance.vision/data/futures/um/monthly/fundingRate/<symbol>",
+    "positions": "https://data.binance.vision/data/futures/um/daily/metrics/<symbol>",
+    "options": "https://www.deribit.com/api/v2/public/get_volatility_index_data (BTC, ETH)",
+    "rounds": {
+      "funding": 1080,
+      "positions": 969,
+      "options": 252,
+      "hours": 377
+    }
+  }
 }

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import app, { dailyGate, dailyFolder } from '../server.mjs';
 import { HIST, PLAY, stratum, isDate } from '../public/assets/play/engine.mjs';
 import * as M from '../public/assets/play/match.mjs';
+import * as More from '../public/assets/play/more.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'daily');
 const YEARS = readdirSync(ROOT).filter((n) => /^\d{4}$/.test(n));
@@ -143,6 +144,88 @@ for (const year of YEARS) {
     assert.ok(have / all > 0.8, `${have} of ${all} longer timeframes are there`);
   });
 
+  test(`${year}: every round says what was known beside it, in general words, with the numbers kept for the reveal`, () => {
+    const allowed = { fund: [[1, -1, 0, null], [0, 1, 2, 3]], opt: [[1, 0, -1, null]], pos: [[1, 0, -1, 2, null], [1, 0, -1], [1, 0, -1, 2]], take: [[1, 0, -1, null]] };
+    const lesson = JSON.parse(readFileSync(join(dir, 'lesson.json'), 'utf8')).rounds;
+    const n = { all: 0, funding: 0, positions: 0, options: 0, hours: 0, due: 0 };
+    for (const s of [...sets, { day: 'lesson', rounds: lesson }]) {
+      for (const r of s.rounds) {
+        const at = `${s.day} ${r.tf}`, m = r.more;
+        n.all += 1;
+        assert.ok(m, `${at}: a background`);
+        for (const [key, cols] of Object.entries(allowed)) {
+          const list = m[key];
+          assert.ok(Array.isArray(list) && list.length >= 1 && list[0][0] === 0, `${at} ${key}: said from the start`);
+          list.forEach((e, i) => {
+            assert.ok(Number.isInteger(e[0]) && e[0] <= PLAY && (i === 0 || e[0] > list[i - 1][0]), `${at} ${key}: in the order of the candles`);
+            if (e[1] === null) return assert.equal(e.length, 2, `${at} ${key}`);
+            assert.equal(e.length, cols.length + 1, `${at} ${key}`);
+            cols.forEach((ok, c) => assert.ok(ok.includes(e[c + 1]), `${at} ${key}: ${JSON.stringify(e)}`));
+          });
+        }
+        // A TradFi round says what kind of market it is and whether the market behind it is open; a coin says neither.
+        assert.equal('cls' in m, r.truth.kind === 'tradfi', at);
+        if (m.cls) {
+          assert.ok(['stocks', 'indexes', 'metals', 'energy'].includes(m.cls), at);
+          assert.equal(m.hours[0][0], 0, at);
+          for (const [, why] of m.hours) assert.ok(why === '' || /^(its|the|a) [a-zA-Z :]+$/.test(why), `${at}: ${why}`);
+          n.hours += 1;
+        } else assert.ok(!('hours' in m), at);
+        // Whatever the round says while it runs holds no number: no rate, no price, no date.
+        for (let k = 0; k <= PLAY; k += 7) {
+          for (const l of More.lines(m, k)) assert.doesNotMatch(l.text, /\d|undefined|NaN/, `${at} after ${k}: ${l.text}`);
+        }
+        if (m.fund.some((e) => e[1] !== null)) n.funding += 1;
+        if (m.pos.some((e) => e[1] !== null) || m.take.some((e) => e[1] !== null)) n.positions += 1;
+        if (m.opt.some((e) => e[1] !== null)) {
+          n.options += 1;
+          assert.ok(['BTC', 'ETH'].includes(r.truth.coin), `${at}: options are stored for Bitcoin and Ethereum only`);
+        }
+        // The reveal's own sentences, and what fell due while the round ran.
+        assert.ok(Array.isArray(r.truth.facts) && r.truth.facts.length <= 3, at);
+        for (const f of r.truth.facts) assert.match(f, /^(Funding at the start: |Positions at the start \(Binance\): |Volatility priced in \(Deribit DVOL\): ).*\.$/, `${at}: ${f}`);
+        for (const f of r.truth.facts) assert.doesNotMatch(f, /undefined|NaN|Infinity/, `${at}: ${f}`);
+        if (r.truth.due) {
+          n.due += r.truth.due.length;
+          for (const [k, pays, paid] of r.truth.due) assert.ok(Number.isInteger(k) && k >= 1 && k <= PLAY && [1, 0, -1].includes(pays) && paid >= 0 && paid < 0.05, `${at}: ${k} ${pays} ${paid}`);
+        }
+      }
+    }
+    // Most of the year has something real to say: funding nearly everywhere, positions from the day they were published.
+    assert.ok(n.funding / n.all > 0.85, `${n.funding} of ${n.all} rounds have funding`);
+    assert.ok(n.positions / n.all > 0.85, `${n.positions} of ${n.all} rounds have positions`);
+    assert.ok(n.options > 50, `${n.options} rounds have the options' volatility`);
+    assert.ok(n.hours > 250 && n.due > 1000, `${n.hours} with hours, ${n.due} settlements due`);
+    assert.deepEqual(manifest.background.rounds, { funding: n.funding, positions: n.positions, options: n.options, hours: n.hours });
+  });
+
+  test(`${year}: the lesson's chart is a fourth kind of round: well known, never a day's, and sharing no candle with one`, () => {
+    const lesson = JSON.parse(readFileSync(join(dir, 'lesson.json'), 'utf8'));
+    assert.equal(lesson.lesson, true);
+    assert.equal(lesson.rounds.length, 1);
+    const r = lesson.rounds[0];
+    assert.equal(r.tf, '15m');
+    assert.ok(['BTC', 'ETH'].includes(r.truth.coin));
+    assert.equal(r.bars.length, HIST + PLAY);
+    const from = walk(stamp(r.truth.from), -HIST, TF_MS[r.tf], r.truth.kind), to = stamp(r.truth.to);
+    for (const s of sets) {
+      for (const x of s.rounds) {
+        if (x.truth.coin !== r.truth.coin) continue;
+        const a = walk(stamp(x.truth.from), -HIST, TF_MS[x.tf], x.truth.kind), b = stamp(x.truth.to);
+        assert.ok(b <= from || a >= to, `the lesson and ${s.day} ${x.tf} overlap`);
+      }
+    }
+    // A first plan starts sound: the suggested stop, long or short, is neither inside the noise nor too far.
+    assert.ok(M.setupThere(r.bars.slice(0, HIST)));
+    for (const side of ['long', 'short']) {
+      const m = new M.Round(r, 'no_add');
+      assert.equal(m.stage, 'choose');
+      assert.ok(m.aim(side));
+      const away = Math.abs(m.planEntry - m.stopPx) / m.typical();
+      assert.ok(away >= 1.5 * M.MIN_STOP && away <= 0.75 * M.MAX_STOP, `${side}: the stop starts ${away.toFixed(1)} candles away`);
+    }
+  });
+
   test(`${year}: every round says when it stops to ask and which ghost it draws, from the seed alone`, () => {
     const picks = new Set();
     for (const s of sets) {
@@ -274,6 +357,16 @@ test('GET /api/daily: today answers with the day\'s three charts, or says plainl
   assert.equal(set.rounds[0].bars.length, HIST + PLAY);
 });
 
+test('GET /api/daily/lesson: the practice chart of "Learn to play", whatever the day', async () => {
+  const r = await fetch(`${base}/api/daily/lesson`);
+  if (!dailyFolder(new Date().getUTCFullYear())) return assert.equal(r.status, 404);
+  assert.equal(r.status, 200);
+  const set = await r.json();
+  assert.equal(set.lesson, true);
+  assert.equal(set.rounds.length, 1);
+  assert.equal(set.rounds[0].bars.length, HIST + PLAY);
+});
+
 test('the game and its engine are served as a page and as modules', async () => {
   const page = await fetch(`${base}/play`);
   assert.equal(page.status, 200);
@@ -281,7 +374,8 @@ test('the game and its engine are served as a page and as modules', async () => 
   const html = await page.text();
   assert.match(html, /<canvas/);
   assert.match(html, /What can I do with the chart\?/);
-  for (const m of ['app', 'engine', 'match', 'chart', 'store', 'fx', 'card', 'theme']) {
+  assert.match(html, /id="learn"/);
+  for (const m of ['app', 'engine', 'match', 'chart', 'store', 'fx', 'card', 'theme', 'more', 'learn']) {
     const r = await fetch(`${base}/assets/play/${m}.mjs`);
     assert.equal(r.status, 200, m);
     assert.match(r.headers.get('content-type'), /javascript/, m);

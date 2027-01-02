@@ -186,8 +186,26 @@ h1, h2, h3, .brand, .btn3d, .daybadge, .deck b, .deck .state, .ratingcard b, .ra
 .pitch h1 em { font-style: normal; color: var(--hot-t); }
 .pitch h1 .ph { display: none; }
 .pitch .sub { margin-top: 16px; color: var(--dim); max-width: 44ch; }
-.go { margin-top: 24px; }
+.go { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .go .btn3d { min-width: min(100%, 320px); }
+.go .btn3d.learn { min-width: 0; padding-inline: 24px; }
+.go .msg { flex-basis: 100%; }
+
+/* "Learn to play": a card that says what the thing in front of the player is, and a ring round that thing */
+.coach { position: fixed; left: 50%; z-index: 60; width: min(460px, calc(100vw - 24px)); transform: translateX(-50%); padding: 16px 18px 16px; border-radius: var(--r-l); background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 18px 48px rgba(0, 0, 0, 0.45); animation: coachin 0.24s var(--ease) both; }
+.coach[hidden], .coach-ring[hidden] { display: none; }
+.coach[data-at='top'] { top: max(12px, env(safe-area-inset-top)); }
+.coach[data-at='bottom'] { bottom: max(12px, env(safe-area-inset-bottom)); }
+.coach-tag { font: 700 12px var(--mono); color: var(--hot-t); }
+.coach h3 { margin-top: 4px; font-size: var(--d-s); line-height: 1.2; }
+.coach #coach-p { margin-top: 6px; font-size: var(--t-m); line-height: 1.45; color: var(--dim); text-wrap: pretty; }
+.coach-b { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.coach-b .linkbtn { font-size: var(--t-s); color: var(--dim); }
+.coach-b .btn3d { min-height: 44px; min-width: 120px; padding-inline: 20px; font-size: var(--t-l); }
+.coach-ring { position: fixed; z-index: 59; pointer-events: none; border-radius: 14px; box-shadow: 0 0 0 2px var(--hot), 0 0 0 200vmax rgba(0, 0, 0, 0.42); transition: left 0.2s var(--ease), top 0.2s var(--ease), width 0.2s var(--ease), height 0.2s var(--ease); }
+@keyframes coachin { from { opacity: 0; transform: translateX(-50%) translateY(6px); } }
+.round.lesson .pips { display: none; }
+.sheet .learnrow { margin-top: 12px; }
 
 /* today's three: each with the chart that is about to be shown */
 .today { display: grid; gap: 16px; }
@@ -315,8 +333,60 @@ body.in-round #app { padding-bottom: 0; }
 }
 @media (min-width: 900px) {
   .charts.split { grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); }
-  .charts.split .beside:not([hidden]) { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 8px; min-height: 0; }
+  .charts.split .beside:not([hidden]) { display: flex; flex-direction: column; gap: 8px; min-height: 0; container-type: size; }
+  .charts.split .beside .stage.mini { flex: 1 1 0; min-height: 0; }
+  /* More stands under them at its own height; where the column is short it gives way: first one chart beside
+     instead of two, then it scrolls, so that a chart beside is never a sliver */
+  .charts.split .beside .more:not([hidden]) { display: block; flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .charts.split .beside:has(.more:not([hidden])) .stage.mini { min-height: 104px; }
+  @container (max-height: 470px) {
+    .stage.mini ~ .stage.mini:has(~ .more:not([hidden])) { display: none; }
+  }
 }
+/* On a narrow screen one longer chart can be put under the played one. Both stay on the screen with the buttons;
+   only a very short screen scrolls, so that neither becomes a sliver. */
+@media (max-width: 899.98px) {
+  .charts.stack { grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .charts.stack .beside:not([hidden]) { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+  .charts.stack .beside .stage.mini ~ .stage.mini { display: none; }
+  .round:has(.charts.stack) { height: auto; min-height: 100dvh; grid-template-rows: auto minmax(360px, 1fr) auto; }
+  body.in-round:has(.charts.stack) { overflow: auto; }
+  /* the chart's corner is one row of buttons, so a shorter chart is not covered by them */
+  .tools { right: 66px; gap: 5px; }
+  .tools .lens button { min-width: clamp(34px, 10vw, 44px); padding: 0 4px; }
+  .tools .inkt { width: 40px; height: 40px; }
+}
+@media (min-width: 900px) { .stackt { display: none !important; } }
+.stackt[hidden] { display: none !important; }
+.stackt { display: grid; }
+.stackt[aria-pressed='true'] { color: var(--hot-t); }
+
+/* what was known beside the chart: the market's hours in the bar, the rest under More */
+.rmarket { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-m); color: var(--dim); }
+.rmarket::before { content: '·'; margin-right: 10px; color: var(--faint); }
+.rmarket[hidden] { display: none; }
+.morebtn { position: relative; flex: none; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--wash); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--t-m); font-weight: 700; color: var(--text); }
+.morebtn[hidden] { display: none; }
+/* at the reveal the same things are said with their numbers, under the name: the panel gives the charts their room back */
+.round[data-view='result'] .morebtn, .round[data-view='result'] .charts .beside .more { display: none; }
+.morebtn[aria-expanded='true'] { background: var(--wash2); }
+.morebtn .dot { position: absolute; right: -2px; top: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--hot); box-shadow: 0 0 0 2px var(--bg); }
+.morebtn .dot[hidden] { display: none; }
+.more { display: none; min-width: 0; padding: 12px 14px 13px; border-radius: var(--r-m); background: var(--bg2); box-shadow: inset 0 0 0 1px var(--line); }
+.more h3 { font: 700 12px var(--mono); letter-spacing: 0; color: var(--dim); margin: 0 0 8px; }
+.morelist { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.morelist dt { font: 700 12px/1.5 var(--mono); color: var(--dim); white-space: nowrap; padding-top: 1px; }
+.morelist dd { margin: 0; font-size: var(--t-s); line-height: 1.4; color: var(--text); text-wrap: pretty; }
+.morelist dd.none { color: var(--faint); }
+.morelist dd.fresh { animation: morefresh 2.4s var(--ease) both; }
+@keyframes morefresh { 0%, 35% { color: var(--hot-t); } 100% { color: var(--text); } }
+.moresheet .morelist { margin-top: 16px; gap: 12px 16px; }
+.moresheet .morelist dt { font-size: 13px; }
+.moresheet .morelist dd { font-size: var(--t-m); line-height: 1.45; }
+.moresheet .morenote { margin-top: 20px; font-size: var(--t-s); line-height: 1.5; color: var(--faint); }
+.lines.facts { margin-top: 12px; }
+.lines.facts[hidden] { display: none; }
+.lines.facts li { color: var(--dim); }
 /* the round has stopped to ask: the frame says so */
 .stage.asking { box-shadow: inset 0 0 0 2px var(--hot); animation: asking 1.3s ease-in-out infinite; }
 @keyframes asking { 50% { box-shadow: inset 0 0 0 2px var(--hot), 0 0 0 5px color-mix(in srgb, var(--hot) 24%, transparent); } }
@@ -504,6 +574,7 @@ body.in-round #app { padding-bottom: 0; }
   .ink button { width: 38px; height: 40px; }
   .ink button svg, .inkt svg { width: 18px; height: 18px; }
   .inkt { width: 46px; height: 46px; }
+  .morebtn { min-height: 40px; }
 }
 
 /* ---- a pointer that hovers ---- */
@@ -567,7 +638,14 @@ body.in-round #app { padding-bottom: 0; }
   .lock { width: 44px; justify-content: center; padding: 0; margin-right: -12px; }
   .lock u { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* still read out */
   .race { gap: 10px; font-size: var(--t-s); }
-  .round:not([data-view='result']) .rbar:has(.race:not([hidden])) :is(.rtitle, .rtf), .round[data-view='result'] .race { display: none; }
+  .round:not([data-view='result']) .rbar:has(.race:not([hidden])) :is(.rtitle, .rtf, .pips), .round[data-view='result'] .race { display: none; }
+  /* with More in the line the timeframe is said by the chart's own buttons, and what kind of market it is gets a
+     line of its own under the bar: the page measures it (--mkt), as it can be two lines long */
+  .rbar:has(.morebtn:not([hidden])) .rtf { display: none; }
+  .rbar { position: relative; padding-bottom: var(--mkt, 0px); }
+  .rbar .rmarket { position: absolute; left: 2px; right: 0; bottom: 4px; font-size: var(--t-s); line-height: 1.3; white-space: normal; }
+  .rbar .rmarket::before { content: none; }
+  .race { min-width: 0; }
   /* the chart keeps the room: the entry is on its own line of the chart, and the hint comes as a bubble */
   .planrow { grid-template-columns: 0.7fr 1.3fr; gap: 8px 16px; padding: 10px 12px; }
   .cell > i .w { display: none; }

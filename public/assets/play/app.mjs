@@ -2,6 +2,8 @@
 // match.mjs's; this file only moves between screens, runs the clock, keeps the record and makes the noise.
 import * as E from './engine.mjs';
 import * as M from './match.mjs';
+import * as More from './more.mjs';
+import * as Learn from './learn.mjs';
 import { Chart, setPalette } from './chart.mjs';
 import * as FX from './fx.mjs';
 import * as Store from './store.mjs';
@@ -531,6 +533,7 @@ function wireAccount() {
 
 async function openDay(date, then) {
   persist();   // a round left half way is kept under its own day, and comes back as it was
+  lessonOver();
   S.m = null;
   S.date = date;
   S.set = null;
@@ -690,14 +693,16 @@ function startRound(i, again = false) {
   chart.inkReset(drawn);
   lensSetup(round);
   inkChanged('select');
-  $('rtitle').textContent = again ? 'Practice' : `Chart ${i + 1} of 3`;
+  moreSetup(round);
+  $('rtitle').textContent = S.lesson ? 'Learn to play' : again ? 'Practice' : `Chart ${i + 1} of 3`;
+  $('round').classList.toggle('lesson', !!S.lesson);
   $('rtf').textContent = `${round.tf} candles`;
   $('ghost-rule').innerHTML = `<b>${cap(M.ghostName(S.ghost))}</b> runs beside you. ${M.ghostRule(S.ghost, S.habits)}`;
   setGhost($('ghost-face'), 'idle');
   pips();
   if (S.m.stage === 'reveal') return finishRound();
   render();
-  if (S.m.stage === 'choose') splash(i, round, again);
+  if (S.m.stage === 'choose' && !S.lesson) splash(i, round, again);   // the lesson's first card is its opening
 }
 
 const ROUNDS = ['The quick one', 'The middle one', 'The big one'];
@@ -744,10 +749,13 @@ function aim(side) {
   FX.sfx.tap();
   render();
   // The first few plans say how the lines move: the whole chart is their handle.
-  if ((S.store.hints ?? 0) < 3) {
-    S.store.hints = (S.store.hints ?? 0) + 1;
+  // On a phone the line that says how reasons work has no room, so it takes its turn here.
+  const narrow = matchMedia('(max-width: 560px)').matches, told = S.store.hints ?? 0;
+  if (told < (narrow ? 5 : 3) && !S.lesson) {   // in the lesson its own cards say this
+    S.store.hints = told + 1;
     keep();
-    bubble('Drag a line to change the plan, or the inside of the box to move all of it. Red is where you are wrong: it always costs 1R.', 5200);
+    bubble(narrow && told % 2 === 1 ? 'One tap on a reason goes in with it. Hold a reason down to name more than one, up to three.'
+      : 'Drag a line to change the plan, or the inside of the box to move all of it. Red is where you are wrong: it always costs 1R.', 5200);
   }
 }
 function retarget() {   // a target nobody placed stays at its R when the stop moves
@@ -876,7 +884,7 @@ function frame(now) {
   const dt = Math.min(0.25, (now - lastFrame) / 1000 || 0);
   lastFrame = now;
   const m = S.m;
-  if (!m || $('round').hidden || m.stage !== 'playing' || m.aimed || S.hold || now < S.breath || $('sheet').open) return;
+  if (!m || $('round').hidden || m.stage !== 'playing' || m.aimed || S.hold || now < S.breath || $('sheet').open || $('more-sheet').open || coach.step) return;
   const was = { in: m.in, waiting: m.waiting, tries: m.tries.length };
   const n = m.tick(dt, S.store.speed ?? 0);
   if (!n) return;
@@ -927,6 +935,8 @@ function render() {
     $('stage').classList.toggle('asking', m.stage === 'paused');
   } else $('stage').classList.remove('asking');
   hud();
+  moreDraw();
+  coachTick();
 }
 const raceWords = (you, ghost) => `<span>You <b class="${rMark(you)}">${M.fmtR(you)}</b></span><span>Ghost <b>${M.fmtR(ghost)}</b></span>`;
 function hud() {
@@ -985,7 +995,7 @@ function finishRound() {
   const lines = [M.well(m), ...M.reasonLines(M.reasonSaid(m), o.youR), M.after(m), M.wonAnyway(m)].filter(Boolean);
   $('res-lines').innerHTML = lines.map((x) => `<li>${x}</li>`).join('');
   const rl = $('res-rating');
-  rl.textContent = S.again ? 'Practice: the same chart again is not rated.' : M.ratingLine(m, S.before, now);
+  rl.textContent = S.lesson ? 'Practice: this chart is not rated.' : S.again ? 'Practice: the same chart again is not rated.' : M.ratingLine(m, S.before, now);
   rl.className = `ratingl ${S.again ? '' : now.r > S.before.r + 0.5 ? 'up' : now.r < S.before.r - 0.5 ? 'down' : ''}`;
 
   const t = round.truth;
@@ -998,11 +1008,18 @@ function finishRound() {
   const twist = [t.flip ? 'Plot twist: you saw it upside down.' : '', t.kind === 'tradfi' ? 'TradFi: the weekend is not drawn.' : '', t.note ? `This was during ${t.note}.` : ''].filter(Boolean).join(' ');
   $('rv-twist').hidden = !twist;
   $('rv-twist').textContent = twist;
-  $('b-next').textContent = S.i < 2 ? 'Next chart' : 'See your day';
+  // The numbers behind More, which the round only gave in general words, and what the funding would have done.
+  const facts = [...(t.facts ?? []), More.fundingTold(t.due, m.marks, round.hist)].filter(Boolean);
+  $('res-facts').hidden = !facts.length;
+  $('res-facts').replaceChildren(...facts.map((x) => Object.assign(document.createElement('li'), { textContent: x })));
+  moreDraw();
+  $('b-next').textContent = S.lesson ? 'Play today\u2019s charts' : S.i < 2 ? 'Next chart' : 'See your day';
   $('p-result').scrollTop = 0;
+  coachTick();
 }
 
 function next() {
+  if (S.lesson) return void openDay(S.today);
   if (S.i < 2 && rec().rounds[S.i]) startRound(S.i + 1);
   else showSummary(true);
 }
@@ -1032,7 +1049,156 @@ function lensSetup(round) {
     if (on) b.setRound(round, S.m);
     else b.stop(), (b.round = null);
   });
+  stackDraw();
   lensDraw();
+}
+// On a narrow screen the charts beside have no room: one of them can be put under the played chart instead.
+function stackDraw() {
+  const can = beside.want[0] != null, on = can && !!S.store.stack;
+  $('stack-toggle').hidden = !can;
+  $('stack-toggle').setAttribute('aria-pressed', String(on));
+  $('charts').classList.toggle('stack', on);
+}
+function stackToggle() {
+  S.store.stack = !S.store.stack;
+  keep();
+  stackDraw();
+  keepOut();
+  if (S.store.stack) bubble('A longer timeframe is under the chart. Its buttons change which one.', 3600);
+}
+
+// ---- learn to play (learn.mjs): a practice chart, never rated, with a card for each piece as it comes up
+const coach = { on: false, seen: new Set(), step: null };
+async function startLesson() {
+  let set;
+  try {
+    const r = await fetch('/api/daily/lesson');
+    if (!r.ok) throw new Error('none');
+    set = await r.json();
+  } catch {
+    return toast('Couldn\u2019t load the practice chart. Try again in a moment.');
+  }
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  persist();
+  S.lesson = true;
+  S.set = set;
+  Object.assign(coach, { on: true, seen: new Set(), step: null });
+  chart?.inkReset([]);
+  startRound(0, true);
+}
+function lessonOver() {
+  S.lesson = false;
+  coach.on = false;
+  coachHide();
+}
+function coachHide() {
+  coach.step = null;
+  $('coach').hidden = $('coach-ring').hidden = true;
+}
+// Called whenever the round has changed: a card whose moment has passed goes, and the next one that fits comes.
+function coachTick() {
+  if (!coach.on || !S.lesson || !S.m) return;
+  const c = { view: S.view, m: S.m };
+  if (coach.step) {
+    if (coach.step.at(c)) return;
+    coach.seen.add(coach.step.id);   // the player went on by themselves
+    coachHide();
+  }
+  const step = Learn.next(coach.seen, c);
+  if (!step) return;
+  coach.step = step;
+  $('coach-h').textContent = step.title;
+  $('coach-p').textContent = step.text;
+  $('coach-next').textContent = Learn.more(coach.seen, c, step) ? 'Next' : step.go ?? 'Got it';
+  $('coach').hidden = false;
+  coachPlace(true);
+  $('coach-next').focus({ preventScroll: true });
+}
+// The ring goes round what the card is about, and the card to the other half of the screen.
+function coachPlace(scroll = false) {
+  if (!coach.step) return;
+  const on = document.querySelector(coach.step.on), there = on && on.getClientRects().length > 0;
+  if (there && scroll) on.scrollIntoView({ block: 'nearest' });
+  const r = there ? on.getBoundingClientRect() : null, ring = $('coach-ring');
+  ring.hidden = !r;
+  if (r) Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
+  $('coach').dataset.at = r && r.top + r.height / 2 < innerHeight / 2 ? 'bottom' : 'top';
+}
+function coachNext() {
+  const step = coach.step;
+  if (!step) return;
+  coach.seen.add(step.id);
+  coachHide();
+  FX.sfx.tap();
+  if (step.id === 'done' && !S.store.learned) {
+    S.store.learned = true;
+    keep();
+  }
+  coachTick();
+}
+
+// ---- beside the chart: what a desk would know (more.mjs)
+// On a wide screen it stands in the column of the charts beside; elsewhere it opens as a sheet, and the round waits.
+const moreWide = () => matchMedia('(min-width: 900px)').matches && $('charts').classList.contains('split');
+const moreState = { seen: 0, text: new Map(), key: '' };
+function moreSetup(round) {
+  moreState.seen = S.m?.played ?? 0;
+  moreState.text = new Map();
+  moreState.key = '';
+  $('more-btn').hidden = !round.more;
+  if ($('more-sheet').open) $('more-sheet').close();
+  moreDraw();
+}
+function moreDraw() {
+  const more = S.set?.rounds[S.i]?.more, m = S.m, sheet = $('more-sheet');
+  if (!more || !m) {
+    $('more').hidden = $('rmarket').hidden = $('more-btn').hidden = true;
+    moreRoom('');
+    return;
+  }
+  const k = m.played, asset = More.assetLine(more, k);
+  $('rmarket').hidden = !asset;
+  $('rmarket').textContent = $('rmarket').title = asset;
+  moreRoom(asset);
+  const inline = moreWide() && (S.store.more ?? true), shown = inline || sheet.open;
+  $('more').hidden = !inline;
+  $('more-btn').setAttribute('aria-expanded', String(shown));
+  const lines = More.lines(more, k), key = JSON.stringify(lines);
+  if (key !== moreState.key) {
+    const first = !moreState.key;
+    moreState.key = key;
+    for (const dl of document.querySelectorAll('.morelist')) {
+      dl.replaceChildren(...lines.flatMap((l) => {
+        const dt = Object.assign(document.createElement('dt'), { textContent: l.label });
+        const dd = Object.assign(document.createElement('dd'), { textContent: l.text });
+        dd.className = l.none ? 'none' : !first && moreState.text.get(l.key) !== l.text ? 'fresh' : '';
+        return [dt, dd];
+      }));
+    }
+    moreState.text = new Map(lines.map((l) => [l.key, l.text]));
+  }
+  // Where it is not in sight, a dot on its button says that something reads differently now.
+  if (shown) moreState.seen = k;
+  $('more-dot').hidden = shown || !More.changed(more, moreState.seen, k).length;
+}
+// On a phone the market's line stands under the bar, one line or two: the bar is told how much room that takes.
+function moreRoom(asset) {
+  const key = `${asset}|${innerWidth}`;
+  if (key === moreState.room) return;
+  moreState.room = key;
+  const el = $('rmarket'), under = asset && getComputedStyle(el).position === 'absolute';
+  el.parentElement.style.setProperty('--mkt', under ? `${el.offsetHeight + 8}px` : '0px');
+}
+function moreToggle() {
+  const sheet = $('more-sheet');
+  if ($('more-btn').hidden) return;
+  if (moreWide()) {
+    S.store.more = !(S.store.more ?? true);
+    keep();
+  } else if (sheet.open) sheet.close();
+  else sheet.showModal();
+  FX.sfx.tap();
+  moreDraw();
 }
 function lensDraw() {
   const all = chart.lenses();
@@ -1064,7 +1230,7 @@ function lensDraw() {
 function keepOut() {
   if (!chart) return;
   const c = chart.cv.getBoundingClientRect();
-  chart.keep = [$('lens'), $('ink-toggle'), $('ink'), $('relook')].map((el) => (el.hidden ? null : el.getBoundingClientRect())).filter((r) => r && r.width)
+  chart.keep = [$('lens'), $('ink-toggle'), $('stack-toggle'), $('ink'), $('relook')].map((el) => (el.hidden ? null : el.getBoundingClientRect())).filter((r) => r && r.width)
     .map((r) => ({ x: r.left - c.left, y: r.top - c.top - 4, w: r.width, h: r.height + 8 }));
 }
 
@@ -1375,6 +1541,21 @@ function wire() {
     else $('tools').classList.toggle('open');
     inkChanged('select');
   });
+  $('learn').addEventListener('click', startLesson);
+  $('learn-2').addEventListener('click', startLesson);
+  $('coach-next').addEventListener('click', coachNext);
+  $('coach-skip').addEventListener('click', () => ((coach.on = false), coachHide()));
+  addEventListener('resize', () => (coachPlace(), moreDraw()));
+  $('more-btn').addEventListener('click', moreToggle);
+  $('stack-toggle').addEventListener('click', () => (FX.sfx.tap(), stackToggle()));
+  $('more-sheet').addEventListener('click', (e) => {
+    if (e.target === $('more-sheet')) $('more-sheet').close();
+  });
+  $('more-sheet').addEventListener('close', moreDraw);
+  matchMedia('(min-width: 900px)').addEventListener('change', () => {
+    if ($('more-sheet').open) $('more-sheet').close();
+    if (!$('round').hidden) moreDraw(), keepOut();
+  });
   $('ink-undo').addEventListener('click', () => chart.inkUndo());
   $('ink-remove').addEventListener('click', () => chart.inkRemove());
   $('ink-clean').addEventListener('click', () => chart.inkClean());
@@ -1383,12 +1564,18 @@ function wire() {
   addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase(), act = (fn) => (e.preventDefault(), fn());
+    if (coach.step) {   // the lesson's card is read first: the keys of the game wait
+      if (k === 'escape') act(coachNext);
+      else if ((k === 'enter' || k === ' ') && e.target.tagName !== 'BUTTON') act(coachNext);
+      return;
+    }
     if ($('round').hidden) {
       if (k === 'enter' && !$('lobby').hidden && !$('play').disabled && document.activeElement?.tagName !== 'BUTTON') act(enter);
       return;
     }
     const m = S.m, v = S.view, up = k === 'arrowup', down = k === 'arrowdown';
     if (k === ',' || k === '.') return act(() => lensStep(k === '.' ? 1 : -1));   // heard at every stage of a round
+    if (k === 'm') return act(moreToggle);
     // So is the drawing: a tool, take back, clean, and Escape for a tool in hand before it means anything else.
     if (k === 'v' || k === 't' || k === 'b') return act(() => chart.arm({ v: 'level', t: 'trend', b: 'box' }[k]));
     if (k === 'z') return act(() => chart.inkUndo());
@@ -1427,8 +1614,9 @@ function boot() {
   wire();
   initAccount();
   requestAnimationFrame(frame);
-  const asked = new URLSearchParams(location.search).get('d');
+  const q = new URLSearchParams(location.search), asked = q.get('d');
   const ok = asked && E.isDate(asked) && asked <= S.today && asked.slice(0, 4) === S.today.slice(0, 4);
-  openDay(ok ? asked : S.today);
+  const opened = openDay(ok ? asked : S.today);
+  if (q.has('learn')) opened.then(startLesson);   // /play?learn goes straight to the practice chart
 }
 boot();

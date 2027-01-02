@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deflateRawSync } from 'node:zlib';
+import zlib, { deflateRawSync } from 'node:zlib';
 import { HIST, PLAY, stratum } from '../public/assets/play/engine.mjs';
 import { MIN15, parseKlines, join, stretches, weekend } from '../tools/daily/lib/klines.mjs';
 import { LORE, NAMES } from '../tools/daily/lib/lore.mjs';
-import { GRID, SHARE, TFS, candidates, disguise, pickYear, weighted } from '../tools/daily/lib/pick.mjs';
+import { GRID, SHARE, TFS, candidates, disguise, pickOne, pickYear, weighted } from '../tools/daily/lib/pick.mjs';
 import { Rng, seedOf } from '../tools/daily/lib/rng.mjs';
 import { unzipOne } from '../tools/daily/lib/zip.mjs';
 import { MARKETS } from '../tools/daily/build.mjs';
@@ -40,6 +40,7 @@ function zipOf(name, data, method = 8) {
   const central = Buffer.alloc(46);
   central.writeUInt32LE(0x02014b50, 0);
   central.writeUInt16LE(method, 10);
+  central.writeUInt32LE(zlib.crc32(data), 16);
   central.writeUInt32LE(body.length, 20);
   central.writeUInt32LE(data.length, 24);
   central.writeUInt16LE(n.length, 28);
@@ -61,6 +62,10 @@ test('the one file of a zip is read, deflated or stored; anything else is refuse
   const cut = zipOf('a.csv', csv);
   cut.writeUInt32LE(csv.length + 5, cut.length - 22 - 5 - 46 + 24);   // the directory promises another size
   assert.throws(() => unzipOne(cut), /promised/);
+  // A file changed on the way is caught by the zip's own check sum.
+  const bent = zipOf('a.csv', csv, 0);
+  bent[30 + 5 + 7] ^= 1;
+  assert.throws(() => unzipOne(bent), /damaged on the way/);
 });
 
 // ---- candles
@@ -224,6 +229,26 @@ test('a year: three rounds a day on three coins, 15m then 1h then 4h, and no two
   // The same seed gives the same year; another seed another.
   assert.deepEqual(pickYear(ask).days, days);
   assert.notDeepEqual(pickYear({ ...ask, seed: seedOf('another year') }).days, days);
+
+  // The lesson's chart comes after the year: one more round, the right way up, on candles the year left alone.
+  const { used } = pickYear(ask), one = pickOne({ series, seed: seedOf('a lesson'), names: NAMES, lore: LORE, taken: used });
+  assert.equal(one.tf, '15m');
+  assert.equal(one.truth.flip, false);
+  assert.equal(one.bars.length, HIST + PLAY);
+  const span = (r) => [Date.parse(r.truth.from.replace('Z', ':00Z')) - HIST * TFS.find((t) => t.id === r.tf).ms, Date.parse(r.truth.to.replace('Z', ':00Z'))];
+  const [a0, a1] = span(one);
+  for (const r of days.flat().filter((x) => x.truth.coin === one.truth.coin)) {
+    const [b0, b1] = span(r);
+    assert.ok(b1 <= a0 || b0 >= a1, 'the lesson shares no candle with a round of the year');
+  }
+  assert.deepEqual(pickOne({ series, seed: seedOf('a lesson'), names: NAMES, lore: LORE, taken: used }), one);
+  assert.throws(() => pickOne({ series: [], seed: 1n }), /no chart left for the lesson/);
+  // A chart can be turned down: the next is tried, and with none left it is an error, not a bad lesson.
+  let asked = 0;
+  const third = pickOne({ series, seed: seedOf('a lesson'), names: NAMES, lore: LORE, taken: used, fits: () => ++asked === 3 });
+  assert.equal(asked, 3);
+  assert.notDeepEqual(third.bars, one.bars);
+  assert.throws(() => pickOne({ series, seed: seedOf('a lesson'), taken: used, fits: () => false }), /no chart left for the lesson/);
 });
 
 test('a year leans to the heavy markets, and no timeframe takes more of a market than its share', () => {

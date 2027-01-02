@@ -31,6 +31,10 @@ export const stratumAt = (i) => ({ vol: VOLS[Math.floor(i / 3)], trend: TRENDS[i
 
 const bar = (r) => [r.o, r.h, r.l, r.c, r.v];
 
+// The real start of each of a round's candles and their length, for whoever builds its background: kept beside the
+// round, never in it.
+export const TIMES = new WeakMap();
+
 // Every start on the grid with a whole window round it, by the kind of its history as stored.
 export function candidates(coin, tf, stretch, firstEver, kind = 'crypto') {
   const out = [];
@@ -86,7 +90,9 @@ export function disguise(c, flip, rng, names, lore) {
   const truth = { coin: c.coin, name: names[c.coin] ?? c.coin, kind, from: iso(from), to: iso(to), flip };
   const note = lore.find((e) => (e.kind ?? 'crypto') === kind && Date.parse(`${e.from}T00:00:00Z`) < to && Date.parse(`${e.to}T00:00:00Z`) + 86400000 > from);
   if (note) truth.note = note.text;
-  return { tf: c.tf, hist: HIST, pauses, pick, bars, wide, truth };
+  const round = { tf: c.tf, hist: HIST, pauses, pick, bars, wide, truth };
+  TIMES.set(round, { times: rows.map((r) => r.t), len: tfMs });
+  return round;
 }
 
 // The markets in the order they are tried for a round: drawn one at a time, each with a chance in proportion to its
@@ -105,7 +111,7 @@ export function weighted(rng, coins, weight) {
 
 // A year: for each day three rounds, 15m, 1h and 4h, on three different markets. `series`: [{ coin, tf, stretches,
 // first, weight = 1, kind = 'crypto' }]. Returns { days: [[round, round, round], ...], stats }. Throws when the history
-// holds too little.
+// holds too little. `used` says which candles the year took, for a pick that comes after it (pickOne).
 export function pickYear({ series, seed, days, names = {}, lore = [], share = SHARE }) {
   const rng = new Rng(seed);
   const used = new Map();   // coin -> [[t0, t1], ...] of every timeframe
@@ -178,5 +184,26 @@ export function pickYear({ series, seed, days, names = {}, lore = [], share = SH
       if (flip) stats.flips += 1;
     }
   }
-  return { days: picked, stats };
+  return { days: picked, stats, used };
+}
+
+// One more round of one timeframe, from candles no round of the year uses (`taken`: pickYear's `used`): the chart
+// "Learn to play" is practised on. It is shown the right way up, and its history is an ordinary market going somewhere
+// (normal, rising or falling), chosen like every start from the candles before it alone. `fits(round)` may turn a
+// chart down; the next one is tried, in an order the seed fixes.
+export function pickOne({ series, seed, tf = '15m', names = {}, lore = [], taken = new Map(), fits = () => true }) {
+  const rng = new Rng(seed), t = TFS.find((x) => x.id === tf);
+  const free = (c) => !(taken.get(c.coin) ?? []).some(([a, b]) => c.t0 < b && c.t1 > a);
+  const all = [];
+  for (const s of series.filter((x) => x.tf === tf)) {
+    for (const st of s.stretches) for (const c of candidates(s.coin, t, st, s.first, s.kind ?? 'crypto')) if (free(c)) all.push(c);
+  }
+  const plain = all.filter((c) => c.stratum.vol === 'normal' && c.stratum.trend !== 'flat'), from = plain.length ? plain : all;
+  for (let left = from.length; left > 0; left--) {
+    const i = rng.below(left), c = from[i];
+    from[i] = from[left - 1];
+    const round = disguise(c, false, new Rng(rng.next()), names, lore);
+    if (fits(round)) return round;
+  }
+  throw new Error('no chart left for the lesson; the history holds too little');
 }

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!-- The picture a chat app or X shows for a link to /play (public/assets/play/og.png): this page, 1200 by 630,
+     photographed in a browser. The chart is made up here; no market is in it. -->
+<html><head><meta charset="UTF-8">
+<style>
+@font-face { font-family: 'Anybody'; src: url('../../public/assets/play/fonts/anybody.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; }
+@font-face { font-family: 'Instrument Sans'; src: url('../../public/assets/play/fonts/instrument-sans.woff2') format('woff2'); font-weight: 400 700; }
+@font-face { font-family: 'JetBrains Mono'; src: url('../../public/assets/play/fonts/jetbrains-mono.woff2') format('woff2'); font-weight: 100 800; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #0b0a09; color: #f8f3e7; font-family: 'Instrument Sans', sans-serif; }
+/* one warm light from the corner the headline sits in: the page's own black and gold, nothing else */
+body::before { content: ''; position: absolute; inset: 0; background: radial-gradient(900px 620px at 0% 0%, rgba(246, 201, 69, 0.16), transparent 62%); }
+.left { position: absolute; left: 68px; top: 60px; bottom: 58px; width: 540px; display: flex; flex-direction: column; }
+.brand { font: 900 38px 'Anybody'; font-stretch: 118%; letter-spacing: -0.03em; }
+h1 { margin-top: 46px; font: 900 82px/0.96 'Anybody'; font-stretch: 106%; letter-spacing: -0.035em; white-space: nowrap; }
+h1 em { font-style: normal; color: #f6c945; }
+.url { margin-top: auto; font: 700 30px 'JetBrains Mono'; color: #f6c945; }
+.url span { color: rgba(248, 243, 231, 0.7); font: 500 28px 'Instrument Sans'; margin-left: 18px; }
+.right { position: absolute; right: 64px; top: 60px; bottom: 58px; width: 488px; display: grid; grid-template-rows: 1fr auto; gap: 18px; }
+.card { position: relative; border-radius: 26px; background: #191714; box-shadow: 0 0 0 2px #36312a; overflow: hidden; }
+.card svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pill { position: absolute; font: 700 25px 'Anybody'; font-stretch: 105%; padding: 5px 16px 6px; border-radius: 99px; white-space: nowrap; }
+.btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.btns b { height: 78px; display: grid; place-items: center; border-radius: 18px; font: 800 25px 'Anybody'; font-stretch: 100%; }
+.long { background: #34d98f; color: #06170e; box-shadow: 0 7px 0 #14945a; }
+.short { background: #ff5f5f; color: #1c0606; box-shadow: 0 7px 0 #c03434; }
+.out { background: #27231e; color: #f8f3e7; box-shadow: 0 7px 0 #000; }
+</style></head>
+<body>
+<div class="left">
+  <div class="brand">7tics</div>
+  <h1>3 charts.<br>No ticker.<br>No date.<br><em>Call it.</em></h1>
+  <div class="url">7tics.com/play<span>A new set every day</span></div>
+</div>
+<div class="right">
+  <div class="card">
+    <svg id="c" viewBox="0 0 500 400" preserveAspectRatio="none"></svg>
+    <span class="pill" id="p-t" style="right: 14px; background: #34d98f; color: #06170e">Target</span>
+    <span class="pill" id="p-s" style="right: 14px; background: #ff5f5f; color: #1c0606">Wrong here</span>
+  </div>
+  <div class="btns"><b class="long">Go long</b><b class="short">Go short</b><b class="out">Stay out</b></div>
+</div>
+<script>
+// Made-up candles, drawn the way the game draws them. No market's data is in this picture.
+let seed = 7;
+const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const path = [-7, -10, -4, 4, -9, -6, 3, -8, -4, 5, -2, 6, 9, -4, 10, 12, -5, 8, -6, 4, 7, -3];
+const n = path.length, w = 14.6, x0 = 18;
+let px = 196, cs = '';
+for (let i = 0; i < n; i++) {
+  const o = px, c = o - path[i] * 3.1 - (rnd() - 0.5) * 8, hi = Math.min(o, c) - 4 - rnd() * 13, lo = Math.max(o, c) + 4 + rnd() * 13;
+  px = c;
+  const x = x0 + i * w, col = c < o ? '#34d98f' : '#ff5f5f';
+  cs += `<line x1="${x + 5}" x2="${x + 5}" y1="${hi}" y2="${lo}" stroke="${col}" stroke-width="2.8" stroke-linecap="round"/>`;
+  cs += `<rect x="${x}" y="${Math.min(o, c)}" width="10" height="${Math.max(6, Math.abs(c - o))}" rx="2.5" fill="${col}"/>`;
+}
+const now = x0 + n * w + 2, e = px, stop = e + 58, target = e - 116;
+let out = '';
+for (const y of [80, 160, 240, 320]) out += `<line x1="0" x2="500" y1="${y}" y2="${y}" stroke="rgba(248,243,231,0.06)" stroke-width="1.5"/>`;
+out += `<rect x="${now}" y="${target}" width="${500 - now}" height="${e - target}" fill="rgba(52,217,143,0.16)"/>`;
+out += `<rect x="${now}" y="${e}" width="${500 - now}" height="${stop - e}" fill="rgba(255,95,95,0.18)"/>`;
+out += `<line x1="0" x2="500" y1="${target}" y2="${target}" stroke="#34d98f" stroke-width="3"/>`;
+out += `<line x1="0" x2="500" y1="${stop}" y2="${stop}" stroke="#ff5f5f" stroke-width="3"/>`;
+out += `<line x1="0" x2="500" y1="${e}" y2="${e}" stroke="#f6c945" stroke-width="3" stroke-dasharray="10 9"/>`;
+out += `<line x1="${now}" x2="${now}" y1="0" y2="400" stroke="rgba(248,243,231,0.16)" stroke-width="1.5"/>`;
+out += cs;
+out += `<circle cx="${now}" cy="${e}" r="15" fill="rgba(246,201,69,0.25)"/><circle cx="${now}" cy="${e}" r="8" fill="#f6c945"/>`;
+document.getElementById('c').innerHTML = out;
+// the labels sit on their lines, in the card's own pixels
+const card = document.querySelector('.card'), k = card.clientHeight / 400;
+const put = (id, y) => { const p = document.getElementById(id); p.style.top = `${y * k - p.offsetHeight / 2}px`; };
+put('p-t', target); put('p-s', stop);
+document.title = JSON.stringify({ e, stop, target, now, k });
+</script>
+</body></html>

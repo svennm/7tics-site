@@ -56,9 +56,30 @@ own midnight.
   ended, so a long candle never holds anything later than now. A round whose market does not reach back far enough
   has fewer timeframes, and the practice match's shorter-than-played timeframes are not there: the sets are built
   from 15-minute candles.
+- More (the M key): what a desk would know beside the chart, as the match keeps it (`match_background.cpp`,
+  `match_crowd.cpp`, `match_asset.cpp`). A round carries it as `more`, built by `tools/daily/lib/background.mjs`
+  from the published history of the round's real dates and the eight weeks before them: who pays funding and whether
+  that is more than usual for this market (Binance's settlements), open interest against the price, how many
+  accounts are long and who was taking over the last hour (Binance's five-minute positions figures), the volatility
+  the options priced in (Deribit's DVOL, Bitcoin and Ethereum only), and for a TradFi market its class and whether
+  the market behind it is open (`lib/hours.mjs`: the New York exchange's hours and holidays, and the futures' hours
+  for metals and energy). A figure counts only from when it was published and for as long as the match lets it;
+  "usual" is always against what had been published before. During the round only general words are shown
+  (`more.mjs` makes the sentences), so nothing gives the name or the date away; the numbers are in `truth.facts` for
+  the reveal, with `truth.due`: the settlements that fell due, from which the page says what funding would have cost
+  the trade. On a wide screen the panel stands under the charts beside; elsewhere it opens as a sheet and the round
+  waits. None of it reaches the round or the rating.
+- On a narrow screen one longer timeframe can be put under the played chart (the button with two panes), each with
+  its own timeframe buttons.
+- "Learn to play" (`learn.mjs`): a practice chart with a card for each piece of the game as it first comes up,
+  for someone who has never traded. It is `data/daily/<year>/lesson.json`, one 15-minute round on Bitcoin or
+  Ethereum shown the right way up, picked after the year from candles none of its rounds uses, served by
+  `GET /api/daily/lesson`. Never rated, never recorded. `/play?learn` opens it directly.
 - Not on the website yet: the match's other drawing tools (rays, channels, notes), "wrong if", reasons in the
-  player's own words, and the reveal's deeper pages. Not on it by choice: event days, the options and positions
-  background, shuffled charts, boss rounds, lessons, and rounds dealt by what the player got wrong. The website
+  player's own words, and the reveal's deeper pages. Not in More: scheduled reports and company results (the match
+  builds its calendar from the agencies' own pages; nothing here reads them, so the panel says "not stored" rather
+  than "none"), and dealer gamma. Not on it by choice: event days, shuffled charts, boss rounds, and rounds dealt
+  by what the player got wrong. The website
   adds nothing to the rules; what it adds is pacing around them (a short breath after a trade closes, the clock waits
   while a line is held, a half-played round comes back after a reload).
 - `tests/daily-reference.test.mjs` replays 640 scripted rounds (240 of them with marks on the chart) and compares every step with what the C++ rules said
@@ -71,6 +92,9 @@ own midnight.
   verified), joins them into 1h and 4h, and picks the year with a seeded rule that reads only the candles a player is
   shown. The same seed and the same history give the same year. To build the year again from the same months (so
   that no round changes), pass the month the manifest names: `--through 2026-11`.
+- `tools/card/play.html` — the picture a chat app or X shows for a link to `/play` (`public/assets/play/og.png`):
+  the page at 1200 by 630, photographed in a browser. After changing it, change the `?v=` on the page's `og:image`
+  too: those apps keep a picture by its address.
 - `tools/daily/lib/lore.mjs` — the dated notes shown at the reveal ("the week ftx collapsed"). Edit freely; they are
   attached after the pick and never change which charts are chosen.
 - The markets are the `MARKETS` list in `tools/daily/build.mjs`: BTC, ETH and HYPE, other liquid crypto, and Binance's
@@ -114,7 +138,8 @@ own midnight.
   are in this repository: while it is public, anyone can read ahead. So: no prizes and no rankings on top of this
   game unless the future days are moved somewhere private first.
 
-Build a year (about three minutes the first time; downloads are cached in `tools/daily/.cache`):
+Build a year (about twenty minutes the first time, most of it the thirty thousand small files of the rounds'
+backgrounds; downloads are cached in `tools/daily/.cache`, and a second run takes a few minutes):
 
 ```bash
 npm run daily:build -- --year 2028 --through 2027-11
