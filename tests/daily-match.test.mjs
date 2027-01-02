@@ -485,6 +485,63 @@ test('a round comes back from the record of what was done in it', () => {
   assert.ok(half.in && half.played === 1);
 });
 
+// ---- what the player marked
+
+test('a mark: a level is its price, a trend line runs on along its slope, a box on to the right, and neither before it begins', () => {
+  near(M.lineGap({ kind: 'level', t1: 0, t2: 0, p1: 100, p2: 100 }, 50, 103), 3);
+  const trend = { kind: 'trend', t1: 10, t2: 20, p1: 100, p2: 110 };
+  near(M.lineGap(trend, 15, 105), 0);
+  near(M.lineGap(trend, 30, 118), 2);   // past its end: still on the slope
+  assert.equal(M.lineGap(trend, 9, 100), Infinity);
+  assert.equal(M.lineGap({ ...trend, t2: 10 }, 12, 100), Infinity);   // upright: no price for a time
+  near(M.lineGap({ ...trend, t1: 20, t2: 10, p1: 110, p2: 100 }, 30, 118), 2);   // drawn from right to left: the same line
+  const box = { kind: 'box', t1: 10, t2: 20, p1: 104, p2: 100 };
+  near(M.lineGap(box, 40, 102), 0);
+  near(M.lineGap(box, 40, 106.5), 2.5);
+  near(M.lineGap(box, 40, 99), 1);
+  assert.equal(M.lineGap(box, 9, 102), Infinity);
+});
+
+test('in a trade the round slows near a mark and stops to ask when the price gets there, once', () => {
+  // A candle is 1 high. Long at 100 with the stop far away; the price walks up to a level at 106.
+  const d = deal([...path(100, [100.5, 101, 102, 103, 104, 105, 105.6, 105.9, 106.3, 107, 108]), ...flat(30, 108)]);
+  const r = new M.Round(d);
+  assert.ok(M.act(r, 'lines', [[0, 96, 96, 106, 106]]));
+  assert.ok(M.act(r, 'go', { side: 'long', stop: 90, target: null, entry: null, why: [] }));
+  near(r.pace(), M.PACE_FAST);   // six candles away
+  const paces = [];
+  while (r.stage === 'playing' && r.played < 12) r.step(), paces.push(r.pace());
+  assert.equal(r.stage, 'paused');
+  assert.equal(r.moment, 'at_mark');
+  assert.equal(M.prompt(r).detail, 'The price is at your mark. Hold, get out, or move the stop.');
+  assert.equal(r.played, 7, 'when the close is within 0.8 of a candle of it');
+  near(paces[paces.length - 1], M.PACE_SLOW);
+  assert.ok(paces[3] < paces[0] && paces[5] < paces[3], `slower as it comes nearer: ${paces.map((x) => x.toFixed(2))}`);
+  r.goOn();
+  while (r.stage === 'playing' && r.played < 12) r.step();
+  assert.equal(r.stage, 'playing', 'it does not ask again while the price stays there');
+  // Without the mark the same round runs through.
+  const plain = new M.Round(d);
+  M.act(plain, 'go', { side: 'long', stop: 90, target: null, entry: null, why: [] });
+  while (plain.stage === 'playing' && plain.played < 12) plain.step();
+  assert.equal(plain.stage, 'playing');
+});
+
+test('the marks are part of the record of a round: it comes back with them, and only well-formed ones are taken', () => {
+  const d = deal([...path(100, [100.5, 101, 102, 103, 104, 105, 105.6, 105.9, 106.3, 107, 108]), ...flat(30, 108)]);
+  const log = [[0, 'lines', [[0, 96, 96, 106, 106], [1, 90, 100, 99, 101]]], [0, 'go', { side: 'long', stop: 90, target: null, entry: null, why: [] }], [7, 'hold'], [8, 'lines', []]];
+  const r = M.replay(d, 'no_add', undefined, log.slice(0, 2), 7);   // up to the question the mark asks
+  assert.ok(r && r.stage === 'paused' && r.moment === 'at_mark' && r.lines.length === 2);
+  assert.deepEqual(r.lines[1], { kind: 'trend', t1: 90, t2: 100, p1: 99, p2: 101 });
+  const on = M.replay(d, 'no_add', undefined, log, 9);   // held, and the chart cleaned a candle later
+  assert.ok(on && on.in && on.played === 9 && on.lines.length === 0);
+  const fresh = new M.Round(d);
+  for (const bad of [null, [[3, 0, 0, 1, 1]], [[0, 0, 0, 1]], [[0, 0, 0, NaN, 1]], Array.from({ length: M.MOST_LINES + 1 }, () => [0, 0, 0, 1, 1])]) {
+    assert.equal(M.act(fresh, 'lines', bad), false);
+  }
+  assert.equal(fresh.lines.length, 0);
+});
+
 // ---- the rating
 
 test("the rating is Glicko's step against 1200: half a point holds it, and it is never sure", () => {

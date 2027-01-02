@@ -293,6 +293,26 @@ body.in-round #app { padding-bottom: 0; }
 .stage.mini .lens button { min-width: 32px; height: 24px; padding: 0 6px; font-size: 12px; }
 .relook { position: absolute; left: 10px; top: 50px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--card); box-shadow: 0 0 0 1px var(--line); font-size: var(--t-s); font-weight: 600; color: var(--text); }
 .relook[hidden] { display: none; }
+/* What lies over the played chart's corner: timeframes, drawing, the way back. It never reaches the price axis. */
+.tools { position: absolute; left: 10px; top: 10px; right: 84px; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; pointer-events: none; }
+.tools > * { pointer-events: auto; }
+.tools .lens, .tools .relook { position: static; }
+.ink { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.ink button { width: 30px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--dim); }
+.ink button[hidden] { display: none; }
+.ink button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ink button[aria-pressed='true'] { background: var(--wash2); color: var(--hot-t); }
+.ink button:disabled { opacity: .35; }
+.ink #ink-undo { margin-left: 5px; }
+/* On a narrow chart the drawing tools fold into one button, so they do not lie over the candles: they open from it,
+   and while a drawing is held. */
+.inkt { display: none; width: 36px; height: 34px; place-items: center; padding: 0; border: 0; border-radius: 10px; background: var(--card); box-shadow: 0 0 0 1px var(--line); color: var(--dim); }
+.inkt svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.inkt[aria-expanded='true'], .inkt.on { color: var(--hot-t); }
+@media (max-width: 640px) {
+  .inkt { display: grid; }
+  .tools:not(.open):not(.held) .ink { display: none; }
+}
 @media (min-width: 900px) {
   .charts.split { grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); }
   .charts.split .beside:not([hidden]) { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 8px; min-height: 0; }
@@ -330,6 +350,7 @@ body.in-round #app { padding-bottom: 0; }
 .detail { font-size: var(--t-m); color: var(--dim); line-height: 1.4; min-height: 1.4em; }
 .ask { font-size: var(--d-l); line-height: 1.15; }
 .ask.long { color: var(--up-t); } .ask.short { color: var(--down-t); }
+.ask.said { font-size: var(--d-m); text-wrap: balance; }   /* a sentence with its reasons: smaller, so nothing under it moves far */
 .tease { display: flex; align-items: center; gap: 12px; font-size: var(--t-m); color: var(--dim); line-height: 1.4; }
 .tease b { color: var(--info); }
 .tease .ghostface { width: 32px; height: 32px; flex: none; }
@@ -355,6 +376,9 @@ body.in-round #app { padding-bottom: 0; }
 .chips button.on { background: var(--up); color: var(--on-up); }
 .reasons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: start; }
 .reasons .btn3d, .whys .btn3d { padding-left: 8px; padding-right: 8px; }
+/* A reason that is in the sentence but has not gone in yet: held down. */
+.reasons .btn3d[aria-pressed='true'] { transform: translateY(3px); box-shadow: inset 0 0 0 2px var(--ink); filter: saturate(.85) brightness(.88); }
+.reasons .btn3d { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .whys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; align-items: start; }
 .acts { display: grid; gap: 12px; align-items: start; }
 .acts.three { grid-template-columns: 1fr 1fr 1fr; }
@@ -477,13 +501,16 @@ body.in-round #app { padding-bottom: 0; }
   .speed button { height: 44px; min-width: 44px; }
   .lens button { height: 40px; min-width: 44px; }
   .relook { top: 62px; height: 40px; }
+  .ink button { width: 38px; height: 40px; }
+  .ink button svg, .inkt svg { width: 18px; height: 18px; }
+  .inkt { width: 46px; height: 46px; }
 }
 
 /* ---- a pointer that hovers ---- */
 @media (hover: hover) {
   .icon:hover, .textbtn:hover { background: var(--wash); }
   .btn3d:hover { filter: brightness(1.08); }
-  .step:hover, .chips button:not(.on):hover, .speed button:not([aria-pressed='true']):hover, .lens button:not([aria-pressed='true']):hover, .relook:hover, .acct .tabs button:not([aria-selected='true']):hover { background: var(--wash); }
+  .step:hover, .chips button:not(.on):hover, .speed button:not([aria-pressed='true']):hover, .lens button:not([aria-pressed='true']):hover, .ink button:not([aria-pressed='true']):not(:disabled):hover, .relook:hover, .acct .tabs button:not([aria-selected='true']):hover { background: var(--wash); }
   .grid .d:not(.future):hover { transform: scale(1.25); }
   .linkbtn:hover, .lock:hover u { filter: brightness(1.15); }
   .cta:hover .btn3d { filter: brightness(1.15); }

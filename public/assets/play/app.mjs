@@ -28,6 +28,7 @@ const S = {
   habits: undefined,
   targetR: M.TARGET_R,   // the target follows the stop at this many R; null: it was put at a price, or there is none
   hold: false,       // a line is held: the clock waits
+  said: [],          // the reasons in the sentence before a trade, at most three
   breath: 0,         // the clock waits until then
   view: '',
   screen: 'lobby',   // lobby, round or summary
@@ -663,8 +664,12 @@ function startRound(i, again = false) {
   S.habits = pend ? pend.habits ?? undefined : best ?? undefined;
   S.m = pend ? M.replay(round, S.ghost, S.habits, pend.log, pend.played) : null;
   S.log = S.m ? pend.log.slice() : [];
+  // What was drawn comes back with a half-played round, and stays for the chart's second go.
+  const drawn = again && chart ? chart.ink : S.m ? S.m.lines.map((l) => ({ ...l })) : [];
   S.m ??= new M.Round(round, S.ghost, S.habits);
+  if (again && drawn.length) M.act(S.m, 'lines', packInk(drawn));
   S.targetR = M.TARGET_R;
+  S.said = [];
   S.hold = false;
   S.breath = 0;
   S.view = '';
@@ -676,11 +681,15 @@ function startRound(i, again = false) {
     onHold: (on) => (S.hold = on, ($('bubble').hidden = true)),
     onSnap: () => (FX.sfx.snap(), FX.buzz(6)),
     onLook: (on) => (($('relook').hidden = !on), keepOut()),
+    onInk: inkChanged,
   });
+  chart.most = M.MOST_LINES;
   if (!besides.length) besides = [0, 1].map((n) => new Chart($(`beside-${n}`), { mini: true }));
   chart.resize();
   chart.setRound(round, S.m);
+  chart.inkReset(drawn);
   lensSetup(round);
+  inkChanged('select');
   $('rtitle').textContent = again ? 'Practice' : `Chart ${i + 1} of 3`;
   $('rtf').textContent = `${round.tf} candles`;
   $('ghost-rule').innerHTML = `<b>${cap(M.ghostName(S.ghost))}</b> runs beside you. ${M.ghostRule(S.ghost, S.habits)}`;
@@ -728,6 +737,7 @@ function persist() {
 function aim(side) {
   const m = S.m;
   if (!m || !m.aim(side)) return;
+  S.said = [];
   S.targetR = M.TARGET_R;
   retarget();
   chart.hint();
@@ -786,6 +796,32 @@ function planText() {
     const r = b.dataset.r === 'none' ? null : Number(b.dataset.r);
     b.classList.toggle('on', r == null ? t == null : t != null && S.targetR === r);
   });
+}
+// The sentence before a trade, as the practice match has it: one tap on a reason goes in with it; with shift, or
+// held down, it only joins or leaves the sentence, up to three, and Enter goes in.
+const REASON = { breakout: 'breakout', pullback: 'pullback', range_edge: 'range edge', sweep: 'false break' };
+function tapReason(why, only) {
+  const has = S.said.includes(why);
+  if (only) {
+    if (has) S.said = S.said.filter((x) => x !== why);
+    else if (S.said.length < 3) S.said = [...S.said, why];
+    else toast('Three reasons at most');
+    return sentence();
+  }
+  if (!has && S.said.length >= 3) return toast('Three reasons at most: Enter goes in with those');
+  go(has ? S.said : [...S.said, why]);
+}
+function sentence() {
+  const m = S.m, n = S.said.length;
+  if (!m?.aimed) return;
+  const list = S.said.map((w, i) => (i === 0 ? ' because of ' : i === n - 1 ? ' and ' : ', ') + REASON[w]).join('');
+  $('ask').textContent = `${cap(m.aimed)}${n ? list : ' because…'}`;
+  $('ask').classList.toggle('said', n > 0);
+  $('detail').textContent = n
+    ? 'One more tap goes in with these; hold a reason, or shift and click, to add or take one out. Three at most.'
+    : 'Drag your entry, stop and target first: that is the plan. One tap on a reason goes in with it; hold it to name more than one.';
+  for (const b of document.querySelectorAll('#reasons button')) b.setAttribute('aria-pressed', String(S.said.includes(b.dataset.why)));
+  $('b-go').textContent = n ? 'Go in' : 'Go in, no reason';
 }
 function go(why) {
   const m = S.m;
@@ -878,9 +914,9 @@ function render() {
   if (v === 'result') return;
   const p = M.prompt(m), side = m.aimed ?? m.side;
   $('ask').textContent = p.title;
-  $('ask').className = `ask ${v === 'aim' || m.in || m.waiting ? side : ''}`;
+  $('ask').className = `ask ${v === 'aim' || m.in || m.waiting ? side : ''}`;   // (the sentence puts its own mark back on)
   $('detail').textContent = p.detail;
-  if (v === 'aim') planText();
+  if (v === 'aim') planText(), sentence();
   if (v === 'play') {
     $('acts-trade').hidden = !m.in;
     $('acts-wait').hidden = !m.waiting;
@@ -1028,14 +1064,55 @@ function lensDraw() {
 function keepOut() {
   if (!chart) return;
   const c = chart.cv.getBoundingClientRect();
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const el of [$('lens'), $('relook')]) {
-    const r = el.getBoundingClientRect();
-    if (el.hidden || !r.width) continue;
-    x0 = Math.min(x0, r.left - c.left), y0 = Math.min(y0, r.top - c.top), x1 = Math.max(x1, r.right - c.left), y1 = Math.max(y1, r.bottom - c.top);
-  }
-  chart.keep = x1 > x0 ? { x: x0, y: y0 - 4, w: x1 - x0, h: y1 - y0 + 8 } : null;
+  chart.keep = [$('lens'), $('ink-toggle'), $('ink'), $('relook')].map((el) => (el.hidden ? null : el.getBoundingClientRect())).filter((r) => r && r.width)
+    .map((r) => ({ x: r.left - c.left, y: r.top - c.top - 4, w: r.width, h: r.height + 8 }));
 }
+
+// ---- drawing on the chart
+
+const INK_HINT = {
+  level: 'Level: tap the chart where it goes.',
+  trend: 'Trend line: drag from one end to the other, or tap both.',
+  box: 'Box: drag across it, or tap two corners.',
+};
+const packInk = (list) => list.map((d) => [M.LINE_KINDS.indexOf(d.kind), d.t1, d.t2, d.p1, d.p2]);
+let inkTold = false;
+// The chart's drawings, the tool in hand or the one taken hold of changed.
+function inkChanged(why) {
+  for (const b of besides) b.ink = chart.ink;
+  for (const b of document.querySelectorAll('#ink [data-ink]')) b.setAttribute('aria-pressed', String(chart.tool === b.dataset.ink));
+  const any = chart.ink.length > 0, back = chart.undo.length > 0;
+  $('ink-undo').hidden = !any && !back;
+  $('ink-undo').disabled = !back;
+  $('ink-clean').hidden = !any;
+  $('ink-remove').hidden = chart.sel < 0;
+  // Folded into one button on a narrow chart: open from it, and while a drawing is held.
+  if (why === 'tool' && chart.tool) $('tools').classList.remove('open');
+  $('tools').classList.toggle('held', chart.sel >= 0);
+  $('ink-toggle').setAttribute('aria-expanded', String($('tools').classList.contains('open')));
+  $('ink-toggle').classList.toggle('on', !!chart.tool);
+  keepOut();
+  if (why === 'full') return bubble(`The chart holds ${M.MOST_LINES} drawings. Take one off first.`);
+  if (why === 'tool') return chart.tool ? bubble(INK_HINT[chart.tool], 2800) : ($('bubble').hidden = true);
+  if (why === 'drag' || why === 'select') return;
+  sendLines();
+  if (why === 'add' && !inkTold && S.m && S.m.stage !== 'reveal') {
+    inkTold = true;
+    bubble('In a trade the round slows near what you draw, and stops to ask when the price gets there.', 4600);
+  }
+}
+// The round takes them as they are now, and the record of the round says so: a half-played round comes back the same.
+function sendLines() {
+  const m = S.m;
+  if (!m || m.stage === 'reveal') return;
+  const at = m.played, arg = packInk(chart.ink);
+  if (!M.act(m, 'lines', arg)) return;
+  const last = S.log[S.log.length - 1];
+  if (last && last[0] === at && last[1] === 'lines') S.log.pop();
+  S.log.push([at, 'lines', arg]);
+  persist();
+}
+
 function lensTo(id) {
   if (chart.setLens(id)) lensDraw();
 }
@@ -1230,9 +1307,21 @@ function wire() {
   $('b-try-long').addEventListener('click', () => aim('long'));
   $('b-try-short').addEventListener('click', () => aim('short'));
   $('b-result').addEventListener('click', () => doAct('to_end'));
-  $('b-notyet').addEventListener('click', () => (S.m.unaim(), render()));
-  $('b-go').addEventListener('click', () => go([]));
-  document.querySelectorAll('#reasons button').forEach((b) => b.addEventListener('click', () => go([b.dataset.why])));
+  $('b-notyet').addEventListener('click', () => (S.m.unaim(), (S.said = []), render()));
+  $('b-go').addEventListener('click', () => go(S.said));
+  // A reason held down only joins the sentence; let go, it does not also go in.
+  document.querySelectorAll('#reasons button').forEach((b) => {
+    let timer = 0, held = false;
+    const drop = () => clearTimeout(timer);
+    b.addEventListener('pointerdown', () => {
+      held = false;
+      drop();
+      timer = setTimeout(() => ((held = true), FX.buzz(10), tapReason(b.dataset.why, true)), 380);
+    });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, drop);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    b.addEventListener('click', (e) => (held ? (held = false) : tapReason(b.dataset.why, e.shiftKey)));
+  });
   document.querySelectorAll('[data-nudge]').forEach((b) => b.addEventListener('click', () => (nudgeStop(Number(b.dataset.nudge)), FX.sfx.tap())));
   document.querySelectorAll('#rchips button').forEach((b) => b.addEventListener('click', () => (setTargetR(b.dataset.r === 'none' ? null : Number(b.dataset.r)), FX.sfx.tap())));
   $('b-pause').addEventListener('click', pauseOrHold);
@@ -1280,6 +1369,15 @@ function wire() {
   if (S.store.sound) addEventListener('pointerdown', () => FX.setSound(true), { once: true });
 
   $('relook').addEventListener('click', () => chart.resetLook());
+  for (const b of document.querySelectorAll('#ink [data-ink]')) b.addEventListener('click', () => chart.arm(b.dataset.ink));
+  $('ink-toggle').addEventListener('click', () => {
+    if (chart.tool) chart.arm(null);   // a tool in hand is put down first
+    else $('tools').classList.toggle('open');
+    inkChanged('select');
+  });
+  $('ink-undo').addEventListener('click', () => chart.inkUndo());
+  $('ink-remove').addEventListener('click', () => chart.inkRemove());
+  $('ink-clean').addEventListener('click', () => chart.inkClean());
   addEventListener('pagehide', persist);
 
   addEventListener('keydown', (e) => {
@@ -1291,15 +1389,21 @@ function wire() {
     }
     const m = S.m, v = S.view, up = k === 'arrowup', down = k === 'arrowdown';
     if (k === ',' || k === '.') return act(() => lensStep(k === '.' ? 1 : -1));   // heard at every stage of a round
+    // So is the drawing: a tool, take back, clean, and Escape for a tool in hand before it means anything else.
+    if (k === 'v' || k === 't' || k === 'b') return act(() => chart.arm({ v: 'level', t: 'trend', b: 'box' }[k]));
+    if (k === 'z') return act(() => chart.inkUndo());
+    if (k === 'e') return act(() => chart.inkClean());
+    if ((k === 'delete' || k === 'backspace') && chart.sel >= 0) return act(() => chart.inkRemove());
+    if (k === 'escape' && (chart.tool || chart.sketch)) return act(() => chart.arm(null));
     if (v === 'choose') {
       if (up || k === 'l') act(() => aim('long'));
       else if (down || k === 's') act(() => aim('short'));
       else if (k === 'p' || k === ' ') act(() => $('b-pass').click());
     } else if (v === 'aim') {
       const reasons = [...document.querySelectorAll('#reasons button')];
-      if (k === 'enter') act(() => go([]));
+      if (k === 'enter') act(() => go(S.said));
       else if (k === 'escape') act(() => $('b-notyet').click());
-      else if (k >= '1' && k <= '4') act(() => reasons[Number(k) - 1].click());
+      else if (/^Digit[1-4]$/.test(e.code)) act(() => tapReason(reasons[Number(e.code[5]) - 1].dataset.why, e.shiftKey));
       else if (up || down) act(() => nudgeStop((up ? 1 : -1) * -sgn(m.aimed)));   // the arrow moves the line the way it points
     } else if (v === 'play') {
       if (m.in) {
@@ -1314,7 +1418,7 @@ function wire() {
       else if (k === 'enter') act(() => $('b-result').click());
     } else if (v === 'why') {
       const whys = [...document.querySelectorAll('#whys button')];
-      if (k >= '1' && k <= '5') act(() => whys[Number(k) - 1].click());
+      if (/^Digit[1-5]$/.test(e.code)) act(() => whys[Number(e.code[5]) - 1].click());
     } else if (v === 'result' && (k === 'enter' || k === ' ')) act(next);
   });
 }

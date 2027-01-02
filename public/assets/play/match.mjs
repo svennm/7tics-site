@@ -271,22 +271,40 @@ export function paceOf(gap) {
   if (!(gap > PACE_NEAR)) return PACE_SLOW;
   return PACE_SLOW + (PACE_FAST - PACE_SLOW) * Math.min(1, (gap - PACE_NEAR) / (PACE_FAR - PACE_NEAR));
 }
-export const momentWords = (m) => ({ near_stop: 'The price is close to your stop.', near_target: 'The price is close to your target.' })[m] ?? '';
+export const momentWords = (m) => ({ near_stop: 'The price is close to your stop.', near_target: 'The price is close to your target.', at_mark: 'The price is at your mark.' })[m] ?? '';
+
+// Something the player marked, on the round's own clock and prices: { kind, t1, t2, p1, p2 }. The clock counts candles
+// from the first one of the chart, each one wide, so "now" is the end of the newest candle that has ended. A level uses
+// p1 alone. How far the price is from it now: a level and a box run on to the right, a trend line along its slope. 0
+// inside a box; infinite before it begins.
+export const LINE_KINDS = ['level', 'trend', 'box'];
+export function lineGap(l, now, px) {
+  if (l.kind === 'level') return Math.abs(px - l.p1);
+  if (now < Math.min(l.t1, l.t2)) return INF;
+  if (l.kind === 'box') {
+    const lo = Math.min(l.p1, l.p2), hi = Math.max(l.p1, l.p2);
+    return px < lo ? lo - px : px > hi ? px - hi : 0;
+  }
+  if (l.t1 === l.t2) return INF;
+  const k = (now - l.t1) / (l.t2 - l.t1);
+  return Math.abs(px - (l.p1 + (l.p2 - l.p1) * k));
+}
 
 // Which line the price has come to. Each speaks once, and again only after the price was 1.6 typical candles away; two
 // questions are at least four candles apart.
 const ARM = 1.6, REACH = 0.8, MOMENT_GAP = 4;
 class Moments {
   constructor() {
-    this.stop = this.target = false;
+    this.stop = this.target = this.mark = false;
     this.since = 0;
   }
-  start(stop, target) {
+  start(stop, target, mark) {
     this.stop = stop >= ARM;
     this.target = target >= ARM;
+    this.mark = mark >= ARM;
     this.since = 0;
   }
-  next(stop, target, routine) {
+  next(stop, target, mark, routine) {
     this.since += 1;
     const now = this.since >= MOMENT_GAP;   // before that a line waits its turn
     const speak = (key, gap) => {
@@ -295,8 +313,8 @@ class Moments {
       this[key] = false;
       return true;
     };
-    const s = speak('stop', stop), t = speak('target', target);
-    const what = s ? 'near_stop' : t ? 'near_target' : routine ? 'routine' : 'none';
+    const s = speak('stop', stop), t = speak('target', target), m = speak('mark', mark);
+    const what = s ? 'near_stop' : t ? 'near_target' : m ? 'at_mark' : routine ? 'routine' : 'none';
     if (what === 'none' || !now) return 'none';
     this.since = 0;
     return what;
@@ -344,6 +362,7 @@ export class Round {
     this.pending = null;
     this.moments = new Moments();
     this.moment_ = 'none';
+    this.lines = [];         // what the player marked: the round slows near them and stops at them
     // The running try.
     this.side_ = 'long';
     this.qty = this.avg = this.unit = this.firstPx = this.firstStop = this.banked = this.one = 0;
@@ -535,7 +554,7 @@ export class Round {
     }
     this.marks.push({ kind: 'in', side: this.side_, at: this.at, px, qty: this.unit });
     const g = this.gaps();
-    this.moments.start(g.stop, g.target);
+    this.moments.start(g.stop, g.target, g.mark);
   }
   takeOff() {   // the waiting entry
     if (!this.waiting) return false;
@@ -564,12 +583,16 @@ export class Round {
       stop: this.in ? Math.abs(px - this.stopPx) / bar : INF,
       target: this.in && this.targetPx != null ? Math.abs(px - this.targetPx) / bar : INF,
       entry: this.waiting && this.entryAt != null ? Math.abs(px - this.entryAt) / bar : INF,
+      mark: this.lines.reduce((g, l) => Math.min(g, lineGap(l, this.at, px) / bar), INF),
     };
+  }
+  setLines(lines) {
+    this.lines = lines;
   }
   pace() {   // candles a second, when it runs by itself
     if (!this.in && !this.waiting) return BARS_PER_SEC * WATCH_FACTOR;
     const g = this.gaps();
-    return paceOf(Math.min(g.stop, g.target, g.entry));
+    return paceOf(Math.min(g.stop, g.target, g.mark, g.entry));
   }
   add() {   // the first size again, at the last price
     if (!this.canAct) return false;
@@ -686,7 +709,7 @@ export class Round {
     this.barEnded();
     if (this.stage !== 'playing' || !this.in) return;
     const routine = (this.d.pauses ?? []).includes(this.played), g = this.gaps();
-    this.moment_ = this.moments.next(g.stop, g.target, routine);
+    this.moment_ = this.moments.next(g.stop, g.target, g.mark, routine);
     if (this.moment_ !== 'none') this.stage = 'paused';
   }
   // `speed` 0: by pace(). Returns how many candles ended.
@@ -763,6 +786,7 @@ export class Round {
 
 // ---- a round from its record of what was done: [candles played, what, with what]. The same actions at the same
 // candles give the same round, so a page that was closed mid-round comes back to where it was.
+export const MOST_LINES = 24;   // the page's own limit: a record of a round stays small
 export function act(r, name, arg) {
   switch (name) {
     case 'go': {
@@ -779,6 +803,13 @@ export function act(r, name, arg) {
     case 'hold': return r.goOn();
     case 'take_off': return r.takeOff();
     case 'to_end': return r.toEnd();
+    case 'lines': {   // what is marked now, whole: [[kind, t1, t2, p1, p2], ...]
+      if (!Array.isArray(arg) || arg.length > MOST_LINES) return false;
+      const lines = arg.map((l) => (Array.isArray(l) && l.length === 5 && LINE_KINDS[l[0]] && l.slice(1).every(Number.isFinite) ? { kind: LINE_KINDS[l[0]], t1: l[1], t2: l[2], p1: l[3], p2: l[4] } : null));
+      if (lines.includes(null)) return false;
+      r.setLines(lines);
+      return true;
+    }
     default: return false;
   }
 }

@@ -42,18 +42,26 @@ own midnight.
   reached. The played chart switches to the longer timeframes the round came with (buttons in its corner, the `,`
   and `.` keys), and on a wide screen up to two of them stand beside it. The plan is one box: a line is dragged
   alone, the inside moves the whole plan. None of this reaches the round.
+- Drawing (the match's `match_ink`): a level, a trend line or a box, from the buttons in the chart's corner or the
+  V, T and B keys; Z takes the last change back, E cleans the chart. A drawing sits at a candle and a price, so it
+  stays put in every timeframe and is shown on the charts beside. These do reach the round, as they do in the
+  match: in a trade it slows near them and stops to ask when the price gets to one (`lineGap`, `setLines` and the
+  `at_mark` moment in `match.mjs`, from `match_pace.cpp`). The marks are written into the record of a half-played
+  round (`lines` steps), so it comes back the same after a reload.
+- The reason is a sentence, as in the match: one tap on a reason goes in with it; held down, or with shift, it only
+  joins the sentence, up to three. Only the four setups with a fixed definition are offered.
 - A round's longer timeframes are in its `wide`: for each, 48 closed candles from before the round's first
   (`older`), the part of the long candle the round begins in that had already passed (`head`), and how the round's
   own candles fall into long ones (`k`, `off`). The page joins everything after that from the candles that have
   ended, so a long candle never holds anything later than now. A round whose market does not reach back far enough
   has fewer timeframes, and the practice match's shorter-than-played timeframes are not there: the sets are built
   from 15-minute candles.
-- Not on the website yet: drawings (and the round slowing at them), the reason as a sentence, and the reveal's
-  deeper pages. Not on it by choice: event days, the options and positions
+- Not on the website yet: the match's other drawing tools (rays, channels, notes), "wrong if", reasons in the
+  player's own words, and the reveal's deeper pages. Not on it by choice: event days, the options and positions
   background, shuffled charts, boss rounds, lessons, and rounds dealt by what the player got wrong. The website
   adds nothing to the rules; what it adds is pacing around them (a short breath after a trade closes, the clock waits
   while a line is held, a half-played round comes back after a reload).
-- `tests/daily-reference.test.mjs` replays 400 scripted rounds and compares every step with what the C++ rules said
+- `tests/daily-reference.test.mjs` replays 640 scripted rounds (240 of them with marks on the chart) and compares every step with what the C++ rules said
   for the same steps (`tests/fixtures/match-reference.json.gz`, on made-up charts). It fails when a rule here is no
   longer the same rule. The fixture was written by compiling the C++ rule files with a small driver and playing the
   same steps through both; to renew it after a rule change, do that again against the new commit.

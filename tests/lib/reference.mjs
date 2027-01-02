@@ -77,6 +77,12 @@ export function apply(r, text) {
     case 'toend': r.toEnd(); return true;
     case 'leave': r.leave(); return true;
     case 'tick': r.tick(Number(a[0]), Number(a[1])); return true;
+    case 'lines': {   // what the player marked, whole: a kind, two times in candles of the chart and two prices for each
+      const v = a.slice(1).map(Number), lines = [];
+      for (let i = 0; i < Number(a[0]); i++) lines.push({ kind: M.LINE_KINDS[v[5 * i]], t1: v[5 * i + 1], t2: v[5 * i + 2], p1: v[5 * i + 3], p2: v[5 * i + 4] });
+      r.setLines(lines);
+      return true;
+    }
     default: throw new Error(`no such step: ${text}`);
   }
 }

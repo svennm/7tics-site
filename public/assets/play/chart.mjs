@@ -37,7 +37,9 @@ function niceStep(range, want) {
 export class Chart {
   // onDrag(which, px, done): a line was moved ('entry', 'stop' or 'target'). In a trade the stop is only asked for
   // when it is let go (done), so a stop dragged past and back is one move, not two. onHold(on): a line is held.
-  constructor(canvas, { onDrag = () => {}, onHold = () => {}, onSnap = () => {}, onLook = () => {}, mini = false } = {}) {
+  // onInk(why): what is drawn, the tool in hand or the drawing taken hold of changed ('add', 'move', 'remove', 'undo',
+  // 'clean'; 'drag' while one is moved, 'tool', 'select', 'full').
+  constructor(canvas, { onDrag = () => {}, onHold = () => {}, onSnap = () => {}, onLook = () => {}, onInk = () => {}, mini = false } = {}) {
     this.cv = canvas;
     this.g = canvas.getContext('2d');
     this.onDrag = onDrag;
@@ -51,7 +53,15 @@ export class Chart {
     this.ptrs = new Map();
     this.pan = this.pinch = null;
     this.tapAt = 0;
-    this.keep = null;       // { x, y, w, h } of the canvas that buttons lie over: no word is written under them
+    this.keep = [];         // [{ x, y, w, h }] of the canvas that buttons lie over: no word is written under them
+    this.onInk = onInk;
+    this.ink = [];          // what the player drew: { kind, t1, t2, p1, p2 } on the round's candles and prices
+    this.undo = [];         // the drawings as they were before each change
+    this.tool = null;       // 'level', 'trend' or 'box': the next touch on the chart draws one
+    this.sketch = null;     // the one being drawn
+    this.inkDrag = null;    // the one being moved
+    this.sel = -1;          // the one taken hold of last
+    this.most = 24;         // drawings a chart holds
     this.round = null;
     this.m = null;
     this.done = false;
@@ -89,7 +99,7 @@ export class Chart {
     this.round = round;
     this.m = m;
     this.done = false;
-    this.drag = this.cross = this.snapped = this.preview = this.pan = this.pinch = null;
+    this.drag = this.cross = this.snapped = this.preview = this.pan = this.pinch = this.sketch = this.inkDrag = null;
     this.ptrs.clear();
     this.shown = m.at;
     this.lens = round.tf;
@@ -347,15 +357,35 @@ export class Chart {
     if (!this.round) return;
     const pt = this.at(e), p = this.plan();
     this.ptrs.set(e.pointerId, pt);
-    if (this.ptrs.size === 2 && !this.drag) {   // two fingers: the zoom is theirs
+    if (this.ptrs.size === 2 && !this.drag && !this.inkDrag) {   // two fingers: the zoom is theirs
       const [a, b] = [...this.ptrs.values()];
+      if (this.sketch && !this.sketch.second) this.inkDrop();
       this.pan = this.cross = null;
       this.pinch = { d: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)), zoom: this.look.zoom };
       e.preventDefault();
       return;
     }
     if (this.ptrs.size > 1) return;
+    const onPlot = pt.x < this.plotR && pt.y <= this.plotB + 12;
+    if (this.tool && onPlot) {
+      this.inkDown(pt, e);
+      e.preventDefault();
+      return;
+    }
     const [which, off] = p ? this.pick(pt, p) : [null, 0];
+    // A drawing is taken when no line of the plan's is nearer.
+    const hit = onPlot ? this.inkPick(pt, e.pointerType === 'mouse' ? 9 : 16) : null;
+    if (hit && (!which || which === 'body' || hit[2] < Math.abs(off))) {
+      this.inkDrag = { i: hit[0], part: hit[1], x: pt.x, y: pt.y, was: this.ink[hit[0]], moved: false, id: e.pointerId };
+      this.cross = null;
+      if (this.sel !== hit[0]) (this.sel = hit[0]), this.onInk('select');
+      try {
+        this.cv.setPointerCapture(e.pointerId);
+      } catch {}
+      e.preventDefault();
+      return;
+    }
+    if (this.sel >= 0) (this.sel = -1), this.onInk('select');
     if (which) {
       this.drag = { which, off, id: e.pointerId, live: p.live };
       this.cross = null;
@@ -392,6 +422,38 @@ export class Chart {
       e.preventDefault();
       return;
     }
+    if (this.sketch) {
+      const k = this.sketch;
+      if (k.id === e.pointerId || (k.second && e.pointerType === 'mouse')) {
+        const at = this.inkPoint(pt);
+        if (k.id === e.pointerId && Math.hypot(pt.x - k.x, pt.y - k.y) > 6) k.moved = true;
+        if (k.kind === 'level') k.p1 = k.p2 = at.px;
+        else (k.t2 = at.t), (k.p2 = at.px);
+      }
+      if (e.pointerType === 'mouse') this.cross = pt.x < this.plotR ? pt : null;
+      e.preventDefault();
+      return;
+    }
+    if (this.inkDrag) {
+      const d = this.inkDrag, was = d.was;
+      if (!d.moved && Math.hypot(pt.x - d.x, pt.y - d.y) > 4) {
+        d.moved = true;
+        this.undo.push(this.ink);
+        this.onHold(true, 'ink');
+      }
+      if (d.moved) {
+        const dt = Math.round(((pt.x - d.x) / this.cw) * 1000) / 1000, dp = this.pxAt(pt.y) - this.pxAt(d.y), at = this.inkPoint(pt);
+        const now = was.kind === 'level' ? { ...was, p1: was.p1 + dp, p2: was.p1 + dp }
+          : d.part === 'a' ? { ...was, t1: at.t, p1: at.px }
+          : d.part === 'b' ? { ...was, t2: at.t, p2: at.px }
+          : { ...was, t1: was.t1 + dt, t2: was.t2 + dt, p1: was.p1 + dp, p2: was.p2 + dp };
+        this.ink = this.ink.map((x, i) => (i === d.i ? now : x));
+        this.onInk('drag');
+        this.cv.style.cursor = 'grabbing';
+      }
+      e.preventDefault();
+      return;
+    }
     if (this.pan) {
       if (Math.hypot(pt.x - this.pan.x, pt.y - this.pan.y) > 4) this.pan.moved = true;
       if (this.pan.moved) {
@@ -407,8 +469,9 @@ export class Chart {
       return;
     }
     if (e.pointerType === 'mouse') this.cross = pt.x < this.plotR ? pt : null;
-    const p = this.plan(), which = p && e.pointerType === 'mouse' ? this.pick(pt, p)[0] : null;
-    this.cv.style.cursor = which === 'body' ? 'move' : which ? 'ns-resize' : 'crosshair';
+    const mouse = e.pointerType === 'mouse', p = this.plan(), [which, off] = p && mouse ? this.pick(pt, p) : [null, 0];
+    const hit = mouse && !this.tool ? this.inkPick(pt, 9) : null, ink = hit && (!which || which === 'body' || hit[2] < Math.abs(off));
+    this.cv.style.cursor = ink ? (hit[1] === 'body' ? 'move' : 'pointer') : which === 'body' ? 'move' : which ? 'ns-resize' : 'crosshair';
   }
   up(e) {
     this.ptrs.delete(e.pointerId);
@@ -422,6 +485,24 @@ export class Chart {
         else this.tapAt = now;
       }
     }
+    if (this.sketch && this.sketch.id === e.pointerId) {
+      const k = this.sketch;
+      k.id = null;
+      if (e.type === 'pointercancel') this.inkDrop();
+      else if (k.kind === 'level' || k.moved) this.inkCommit();
+      else k.second = true;   // a tap: the next one is the other end
+    }
+    if (this.inkDrag && this.inkDrag.id === e.pointerId) {
+      const d = this.inkDrag;
+      this.inkDrag = null;
+      this.cv.style.cursor = 'crosshair';
+      if (d.moved) {
+        const now = this.ink[d.i];
+        if (this.thin(now)) (this.ink = this.undo.pop()), this.onInk('drag');   // squeezed to nothing: as it was
+        else this.onInk('move');
+        this.onHold(false, 'ink');
+      }
+    }
     if (this.drag) {
       const d = this.drag, px = this.preview;
       this.drag = null;
@@ -431,6 +512,191 @@ export class Chart {
       this.onHold(false, d.which);
     }
     if (e.pointerType !== 'mouse') this.cross = null;
+  }
+
+  // ---- what the player draws: a level, a trend line, a box. They sit at a candle and a price of the chart, so they
+  // stay put when it is zoomed, moved or shown in another timeframe.
+
+  tAt(x) {
+    return this.view.start + (x - this.plotL) / this.cw;
+  }
+  // Takes a tool in hand, or puts it down.
+  arm(kind) {
+    if (this.sketch) this.inkDrop();
+    if (kind && kind !== this.tool && this.ink.length >= this.most) return this.onInk('full');
+    this.tool = kind && kind !== this.tool ? kind : null;
+    this.sel = -1;
+    this.onInk('tool');
+  }
+  // Where a point of a drawing goes: under the pointer, or on the high, low, close or open of the candle there when
+  // one of them is near (then in the middle of that candle).
+  inkPoint(pt) {
+    let t = this.tAt(pt.x), px = this.pxAt(Math.min(this.plotB, Math.max(this.padT, pt.y))), best = SNAP;
+    for (const c of this.series()) {
+      if (t < c.a || t >= c.b) continue;
+      for (const v of [c.h, c.l, c.c, c.o]) {
+        const d = Math.abs(this.yOf(v) - pt.y);
+        if (d < best) (best = d), (px = v), (t = (c.a + c.b) / 2);
+      }
+    }
+    return { t: Math.round(t * 1000) / 1000, px };
+  }
+  inkDown(pt, e) {
+    const at = this.inkPoint(pt), k = this.sketch;
+    if (k && k.second) {   // the other end of one set by two taps
+      (k.t2 = at.t), (k.p2 = at.px);
+      return this.inkCommit();
+    }
+    this.sketch = { kind: this.tool, t1: at.t, t2: at.t, p1: at.px, p2: at.px, id: e.pointerId, x: pt.x, y: pt.y, moved: false, second: false };
+    this.onHold(true, 'ink');
+    try {
+      this.cv.setPointerCapture(e.pointerId);
+    } catch {}
+  }
+  inkDrop() {   // the one being drawn, given up
+    if (!this.sketch) return;
+    this.sketch = null;
+    this.onHold(false, 'ink');
+  }
+  thin(d) {   // nothing to see or to reach
+    return d.kind === 'trend' ? d.t1 === d.t2 : d.kind === 'box' ? d.t1 === d.t2 || d.p1 === d.p2 : false;
+  }
+  inkCommit() {
+    const k = this.sketch, d = { kind: k.kind, t1: k.t1, t2: k.t2, p1: k.p1, p2: k.p2 };
+    this.inkDrop();
+    this.tool = null;
+    if (this.thin(d)) return this.onInk('tool');
+    this.inkSet([...this.ink, d], 'add');
+  }
+  inkSet(list, why) {
+    this.undo.push(this.ink);
+    if (this.undo.length > 60) this.undo.shift();
+    this.ink = list;
+    this.sel = -1;
+    this.onInk(why);
+  }
+  inkUndo() {
+    if (this.sketch) return this.inkDrop(), this.onInk('tool'), true;
+    if (!this.undo.length) return false;
+    this.ink = this.undo.pop();
+    this.sel = -1;
+    this.onInk('undo');
+    return true;
+  }
+  inkClean() {
+    if (this.sketch) this.inkDrop();
+    if (!this.ink.length) return false;
+    this.inkSet([], 'clean');
+    return true;
+  }
+  inkRemove() {   // the one taken hold of
+    if (this.sel < 0 || !this.ink[this.sel]) return false;
+    this.inkSet(this.ink.filter((_, i) => i !== this.sel), 'remove');
+    return true;
+  }
+  // A round's drawings, put on as they were: nothing to take back.
+  inkReset(list = []) {
+    this.ink = list;
+    this.undo = [];
+    this.tool = this.sketch = this.inkDrag = null;
+    this.sel = -1;
+  }
+  // The drawing a touch takes: [which, 'a' or 'b' for an end, 'body' for all of it, how far the touch is from it].
+  inkPick(pt, near) {
+    if (this.mini || !this.ink.length) return null;
+    const order = this.ink.map((_, i) => this.ink.length - 1 - i);
+    if (this.sel >= 0) order.unshift(this.sel);
+    for (const i of order) {
+      const d = this.ink[i];
+      if (!d) continue;
+      const x1 = this.xAt(d.t1), x2 = this.xAt(d.t2), y1 = this.yOf(d.p1), y2 = this.yOf(d.p2);
+      if (d.kind === 'level') {
+        if (Math.abs(pt.y - y1) <= near) return [i, 'body', Math.abs(pt.y - y1)];
+        continue;
+      }
+      const a = Math.hypot(pt.x - x1, pt.y - y1), b = Math.hypot(pt.x - x2, pt.y - y2);
+      if (Math.min(a, b) <= near + 3) return [i, a <= b ? 'a' : 'b', Math.min(a, b)];
+      if (d.kind === 'trend') {
+        const len = Math.hypot(x2 - x1, y2 - y1) || 1, u = Math.min(1, Math.max(0, ((pt.x - x1) * (x2 - x1) + (pt.y - y1) * (y2 - y1)) / (len * len)));
+        const off = Math.hypot(pt.x - (x1 + u * (x2 - x1)), pt.y - (y1 + u * (y2 - y1)));
+        if (off <= near) return [i, 'body', off];
+      } else {   // a box is taken by its edge: the chart inside it still moves with the hand
+        const l = Math.min(x1, x2), r = Math.max(x1, x2), t = Math.min(y1, y2), bt = Math.max(y1, y2);
+        const out = pt.x < l - near || pt.x > r + near || pt.y < t - near || pt.y > bt + near;
+        const deep = pt.x > l + near && pt.x < r - near && pt.y > t + near && pt.y < bt - near;
+        if (!out && !deep) return [i, 'body', Math.min(Math.abs(pt.x - l), Math.abs(pt.x - r), Math.abs(pt.y - t), Math.abs(pt.y - bt))];
+      }
+    }
+    return null;
+  }
+  // Drawn as the round takes them: a level across the chart; a trend line and then, fainter, on along its slope; a box
+  // and then, fainter, its prices on to the right.
+  inkDraw(g) {
+    const list = this.sketch ? [...this.ink, this.sketch] : this.ink;
+    if (!list.length) return;
+    g.save();
+    g.beginPath();
+    g.rect(this.plotL, this.padT - 8, this.plotR - this.plotL, this.plotB - this.padT + 16);
+    g.clip();
+    list.forEach((d, i) => {
+      const on = d === this.sketch || i === this.sel, ink = on ? C.text : alpha(C.text, 0.7), soft = alpha(C.text, on ? 0.45 : 0.32);
+      const x1 = this.xAt(d.t1), x2 = this.xAt(d.t2), y1 = this.yOf(d.p1), y2 = this.yOf(d.p2);
+      g.lineWidth = on && !this.mini ? 2 : 1.5;
+      g.strokeStyle = ink;
+      g.setLineDash([]);
+      g.beginPath();
+      if (d.kind === 'level') {
+        const y = Math.round(y1) + 0.5;
+        g.moveTo(this.plotL, y);
+        g.lineTo(this.plotR, y);
+        g.stroke();
+        if (y > this.padT - 8 && y < this.plotB + 8) this.tag(g, y, fmtPx(d.p1), alpha(C.text, 0.86), C.bg);
+      } else if (d.kind === 'trend') {
+        g.moveTo(x1, y1);
+        g.lineTo(x2, y2);
+        g.stroke();
+        if (x1 !== x2) {   // on along its slope, as far as the chart goes
+          const [xa, ya] = x2 >= x1 ? [x2, y2] : [x1, y1], k = (y2 - y1) / (x2 - x1);
+          g.strokeStyle = soft;
+          g.setLineDash([5, 5]);
+          g.beginPath();
+          g.moveTo(xa, ya);
+          g.lineTo(this.plotR, ya + k * (this.plotR - xa));
+          g.stroke();
+        }
+      } else {
+        const l = Math.min(x1, x2), r = Math.max(x1, x2), t = Math.min(y1, y2), b = Math.max(y1, y2);
+        g.fillStyle = alpha(C.text, on ? 0.1 : 0.06);
+        g.fillRect(l, t, r - l, b - t);
+        g.strokeRect(l, t, r - l, b - t);
+        if (r < this.plotR) {
+          g.fillStyle = alpha(C.text, 0.03);
+          g.fillRect(r, t, this.plotR - r, b - t);
+          g.strokeStyle = soft;
+          g.setLineDash([5, 5]);
+          g.beginPath();
+          g.moveTo(r, t);
+          g.lineTo(this.plotR, t);
+          g.moveTo(r, b);
+          g.lineTo(this.plotR, b);
+          g.stroke();
+        }
+      }
+      g.setLineDash([]);
+      if (on && !this.mini && d.kind !== 'level') {   // its ends, to take hold of
+        for (const [x, y] of [[x1, y1], [x2, y2]]) {
+          g.fillStyle = C.bg;
+          g.strokeStyle = C.text;
+          g.lineWidth = 2;
+          g.beginPath();
+          g.arc(x, y, 5, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+        }
+      }
+    });
+    g.lineWidth = 1;
+    g.restore();
   }
 
   // ---- drawing
@@ -476,11 +742,12 @@ export class Chart {
     if (!this.mini) this.volume(g);
     if (p && !this.mini) this.zones(g, p);
     this.candles(g, r, now);
+    this.inkDraw(g);
     if (this.done && !this.mini) this.paths(g);
     if (p) this.mini ? this.levelsOnly(g, p) : this.lines(g, now, p);
     if (!this.mini) this.marks(g);
     if (!this.done) this.lastPrice(g, r, now, p);
-    if (this.cross && !this.drag && !this.pan && !this.done) this.crosshair(g);
+    if (this.cross && !this.drag && !this.pan && !this.inkDrag && (!this.done || this.tool)) this.crosshair(g);
     this.axis(g);
   }
 
@@ -657,8 +924,12 @@ export class Chart {
     g.font = `700 12px ${SANS}`;
     const w = g.measureText(text).width + 16, h = 20;
     y = Math.min(this.plotB + 8, Math.max(this.padT + 2, y));
-    const k = this.keep;
-    if (k && x < k.x + k.w + 6 && x + w > k.x && y + h / 2 > k.y && y - h / 2 < k.y + k.h) x = k.x + k.w + 8;
+    let moved = false;
+    for (const k of this.keep) {
+      if (x < k.x + k.w + 6 && x + w > k.x && y + h / 2 > k.y && y - h / 2 < k.y + k.h) (x = k.x + k.w + 8), (moved = true);
+    }
+    // No room left beside the buttons, clear of the handles: the line and its price on the axis say it without the word.
+    if (moved && x + w > this.plotR - 76) return 0;
     x = Math.max(this.plotL + 4, Math.min(x, this.plotR - w - 4));
     g.fillStyle = bg;
     g.beginPath();

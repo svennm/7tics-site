@@ -22,7 +22,7 @@ try {
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261210d">
 <link rel="preload" href="/assets/play/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/play/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/play/play.css?v=20270102a">
+<link rel="stylesheet" href="/assets/play/play.css?v=20270102b">
 </head>
 <body>
 
@@ -132,14 +132,25 @@ try {
     <span class="rtf" id="rtf"></span>
     <span class="race" id="race" hidden></span>
     <span class="grow"></span>
-    <button class="lock" id="lock" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="lock-text">Zoom, drag, change timeframe</span><u>How?</u></button>
+    <button class="lock" id="lock" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="lock-text">Zoom, drag, draw, change timeframe</span><u>How?</u></button>
   </div>
 
   <div class="charts" id="charts">
     <div class="stage" id="stage">
       <canvas id="chart" aria-label="The disguised chart: candles, a price axis on the right, and the box of your plan: the entry, the stop and the target"></canvas>
-      <div class="lens" id="lens" role="group" aria-label="Timeframe of this chart"></div>
-      <button class="relook" id="relook" type="button" hidden>Reset view</button>
+      <div class="tools" id="tools">
+        <div class="lens" id="lens" role="group" aria-label="Timeframe of this chart"></div>
+        <button class="inkt" id="ink-toggle" type="button" aria-expanded="false" aria-controls="ink" aria-label="Drawing tools"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5l.7-3 7.6-7.6a1.4 1.4 0 012 0l.3.3a1.4 1.4 0 010 2l-7.6 7.6z"/><path d="M9.6 4.1l2.3 2.3"/></svg></button>
+        <div class="ink" id="ink" role="group" aria-label="Draw on the chart">
+          <button type="button" data-ink="level" aria-pressed="false" aria-label="Draw a level" title="Level (V)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8h13"/><circle cx="8" cy="8" r="1.7" fill="currentColor" stroke="none"/></svg></button>
+          <button type="button" data-ink="trend" aria-pressed="false" aria-label="Draw a trend line" title="Trend line (T)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.1 11.9l7.8-7.8"/><circle cx="3" cy="13" r="1.5"/><circle cx="13" cy="3" r="1.5"/></svg></button>
+          <button type="button" data-ink="box" aria-pressed="false" aria-label="Draw a box" title="Box (B)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4" width="12" height="8" rx="1.2"/></svg></button>
+          <button type="button" id="ink-undo" aria-label="Take back the last change to the drawings" title="Take back (Z)" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3L2.5 6l3 3"/><path d="M2.5 6h6.75a3.75 3.75 0 010 7.5H7"/></svg></button>
+          <button type="button" id="ink-remove" aria-label="Remove this drawing" title="Remove this one (Delete)" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+          <button type="button" id="ink-clean" aria-label="Clean every drawing off the chart" title="Clean the chart (E)" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6.5 4.5V2.8h3v1.7M4 4.5l.6 8.7h6.8l.6-8.7M6.7 7v3.8M9.3 7v3.8"/></svg></button>
+        </div>
+        <button class="relook" id="relook" type="button" hidden>Reset view</button>
+      </div>
       <div class="progress" id="progress" hidden><i></i></div>
       <div class="splash" id="splash" hidden><b></b><i></i></div>
       <div class="bubble" id="bubble" hidden></div>
@@ -164,7 +175,7 @@ try {
         <button class="btn3d lime" id="b-long" type="button"><svg class="tri" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5l5 9H1z"/></svg>Go long</button>
       </div>
       <p class="tease"><span class="ghostface" id="ghost-face"></span><span id="ghost-rule"></span></p>
-      <p class="keys"><kbd>L</kbd>long<kbd>S</kbd>short<kbd>P</kbd>stay out<kbd>, .</kbd>timeframe</p>
+      <p class="keys"><kbd>L</kbd>long<kbd>S</kbd>short<kbd>P</kbd>stay out<kbd>, .</kbd>timeframe<kbd>V T B</kbd>draw</p>
     </div>
 
     <!-- aim: the plan, and the reason that goes in with it -->
@@ -177,16 +188,16 @@ try {
           <span class="chips" id="rchips"><button type="button" data-r="1">1R</button><button type="button" data-r="2">2R</button><button type="button" data-r="3">3R</button><button type="button" data-r="none">None</button></span></span>
       </div>
       <div class="reasons" id="reasons" aria-label="Go in, naming what you see on the chart">
-        <button class="btn3d gold" type="button" data-why="breakout">Breakout</button>
-        <button class="btn3d gold" type="button" data-why="pullback">Pullback</button>
-        <button class="btn3d gold" type="button" data-why="range_edge">Range edge</button>
-        <button class="btn3d gold" type="button" data-why="sweep">False break</button>
+        <button class="btn3d gold" type="button" data-why="breakout" aria-pressed="false">Breakout</button>
+        <button class="btn3d gold" type="button" data-why="pullback" aria-pressed="false">Pullback</button>
+        <button class="btn3d gold" type="button" data-why="range_edge" aria-pressed="false">Range edge</button>
+        <button class="btn3d gold" type="button" data-why="sweep" aria-pressed="false">False break</button>
       </div>
       <div class="two">
         <button class="btn3d" id="b-notyet" type="button">Go back</button>
         <button class="btn3d" id="b-go" type="button">Go in, no reason</button>
       </div>
-      <p class="keys"><kbd>1–4</kbd>a reason<kbd>Enter</kbd>no reason<kbd>Esc</kbd>go back<kbd>↑↓</kbd>move the stop<kbd>, .</kbd>timeframe</p>
+      <p class="keys"><kbd>1–4</kbd>go in with a reason<kbd>Shift 1–4</kbd>name it only<kbd>Enter</kbd>go in<kbd>Esc</kbd>go back<kbd>↑↓</kbd>move the stop</p>
     </div>
 
     <!-- play: the round runs -->
@@ -211,7 +222,7 @@ try {
         <button class="btn3d gold" id="b-result" type="button">See the result</button>
         <button class="btn3d say-up" id="b-try-long" type="button"><svg class="tri" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5l5 9H1z"/></svg>Try long</button>
       </div>
-      <p class="keys"><kbd>Space</kbd>pause<kbd>X</kbd>get out<kbd>A</kbd>add<kbd>↑↓</kbd>move the stop, or drag it on the chart</p>
+      <p class="keys"><kbd>Space</kbd>pause<kbd>X</kbd>get out<kbd>A</kbd>add<kbd>↑↓</kbd>move the stop, or drag it on the chart<kbd>V T B</kbd>draw</p>
     </div>
 
     <!-- why out -->
@@ -298,6 +309,8 @@ try {
   <h3 id="why">What can I do with the chart?</h3>
   <p>Look at it the way you would your own. Zoom with the mouse wheel or two fingers, drag the empty chart to move back through it, and tap it twice to come back to now. The timeframe buttons in its corner, or the <b>,</b> and <b>.</b> keys, show the same market in longer candles, with 48 more of them from before the round. On a wide screen those charts also stand beside the one you play.</p>
   <p>The plan is one box: green to the target, red to the stop. Drag a line to change it, or the inside of the box to move the whole plan. In a trade only the stop still moves.</p>
+  <p>Before a trade you say why: one tap on a reason goes in with it. To name more than one, up to three, hold a reason down (or shift and click, or shift with its number key): it joins the sentence without going in, and Enter or Go in then goes with all of them. Each reason you name is checked against the chart.</p>
+  <p>You can draw on it: a level, a trend line or a box, from the buttons beside the timeframes or the <b>V</b>, <b>T</b> and <b>B</b> keys. Drag one to move it, drag an end to change it; <b>Z</b> takes the last change back and <b>E</b> cleans the chart. What you draw is yours for the round and stays put in every timeframe. In a trade the round slows down near your drawings and stops to ask when the price gets to one, as it does at your stop and your target. A trend line counts on along its slope, and a box on to the right, which is why both are drawn on, fainter.</p>
   <p>What you cannot do is look past now, or look anything up: there is no ticker, no date and no news, and the candles are the same for everyone who plays today. A longer candle that is still forming is made only of the candles that have ended. Some rounds have fewer timeframes: that market's history did not reach back far enough.</p>
   <h3>The small print</h3>
   <p>Scores are in R, with no fees and no slippage. A stop fills at the stop, or at the candle's open when price jumped past it. When one candle touches both your stop and your target, the stop counts. An order that waits for the price is taken off after 24 candles, and a round that never traded is not rated. <span id="sheet-kept">Your record and your rating live in this browser only.</span> It is a game, not advice.</p>
@@ -419,6 +432,6 @@ try {
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p class="noscript">The daily needs JavaScript to draw its charts.</p></noscript>
-<script type="module" src="/assets/play/app.mjs?v=20270102a"></script>
+<script type="module" src="/assets/play/app.mjs?v=20270102b"></script>
 </body>
 </html>

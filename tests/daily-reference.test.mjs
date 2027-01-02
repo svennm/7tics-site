@@ -13,12 +13,12 @@ const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/match-referenc
 
 test('the reference was written down for the rules this port names', () => {
   assert.equal(fx.reference, 'feat/runs d69ce98d');
-  assert.ok(fx.players.length >= 8);
+  assert.ok(fx.players.length >= 16);
 });
 
 test('every reference round plays out in the port as it did in the reference rules', () => {
   let rounds = 0, lines = 0;
-  const seen = { ghosts: new Set(), faults: new Set(), outs: new Set(), steps: new Set() };
+  const seen = { ghosts: new Set(), faults: new Set(), outs: new Set(), steps: new Set(), moments: new Set() };
   for (const player of fx.players) {
     const entries = [];
     for (const c of player) {
@@ -30,7 +30,10 @@ test('every reference round plays out in the port as it did in the reference rul
       assert.deepEqual(habits, c.habits, `${chart.id}: the habits`);
       const r = new M.Round(chart, ghost, habits);
       const mine = [caseLine(chart.id, r)];
-      for (const op of c.ops) mine.push(stateLine(r, apply(r, op)));
+      for (const op of c.ops) {
+        mine.push(stateLine(r, apply(r, op)));
+        seen.moments.add(r.moment);
+      }
       mine.push(...endLines(r, entries));
       assert.equal(mine.length, c.lines.length, `${chart.id}: as many lines`);
       mine.forEach((line, i) => {
@@ -46,14 +49,16 @@ test('every reference round plays out in the port as it did in the reference rul
       }
     }
   }
-  assert.ok(rounds >= 400 && lines >= 8000, `${rounds} rounds, ${lines} lines`);
+  assert.ok(rounds >= 640 && lines >= 12000, `${rounds} rounds, ${lines} lines`);
   // The fixture is only worth its name while it reaches every rule.
   assert.deepEqual([...seen.ghosts].sort(), [...M.GHOSTS].sort());
   assert.deepEqual([...seen.faults].sort(), [...M.FAULTS].sort());
   assert.deepEqual([...seen.outs].sort(), ['comfort', 'none', 'skipped', 'stop', 'target', 'time', 'trend_break']);
-  for (const s of ['aim', 'unaim', 'entry', 'entry_alone', 'stop', 'target', 'go', 'run', 'step', 'tick', 'pause', 'hold', 'add', 'out', 'why', 'takeoff', 'pass', 'toend', 'leave']) {
+  for (const s of ['aim', 'unaim', 'entry', 'entry_alone', 'stop', 'target', 'go', 'run', 'step', 'tick', 'pause', 'hold', 'add', 'out', 'why', 'takeoff', 'pass', 'toend', 'leave', 'lines']) {
     assert.ok(seen.steps.has(s), `a ${s} step`);
   }
+  // Every reason a round stops by itself, the player's own marks among them.
+  for (const m of ['routine', 'near_stop', 'near_target', 'at_mark', 'yours']) assert.ok(seen.moments.has(m), `a stop for "${m}"`);
 });
 
 test('a made-up chart is a chart: whole ticks, highs over lows, the same from the same number', () => {
